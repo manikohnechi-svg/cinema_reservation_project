@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="VcsDirectoryMappings">
+    <mapping directory="$PROJECT_DIR$" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/accounts" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/cinemas" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/config" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/movies" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/reservations" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/screenings" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/templates" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/wallet" vcs="Git" />
+  </component>
+</project>
