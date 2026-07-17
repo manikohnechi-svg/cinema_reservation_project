@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}مدیریت مشتریان{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3><i class="bi bi-people-fill me-2"></i>مدیریت مشتریان</h3>
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-secondary">
+            بازگشت
+        </a>
+    </div>
+
+    <div class="alert alert-info">
+        تعداد کل مشتریان: <strong>{{ customers|length }}</strong>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-dark text-center">
+                <tr>
+                    <th>#</th>
+                    <th>نام</th>
+                    <th>شماره تماس</th>
+                    <th>موجودی کیف پول</th>
+                    <th>تراکنش‌ها</th>
+                    <th>عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for customer in customers %}
+                <tr>
+                    <td class="text-center">{{ forloop.counter }}</td>
+
+                    <td>
+                        {{ customer.get_full_name|default:customer.phone_number }}
+                    </td>
+
+                    <td class="text-center" dir="ltr">
+                        {{ customer.phone_number }}
+                    </td>
+
+                    <td class="text-center">
+                        {% if customer.wallet_balance > 0 %}
+                            <span class="text-success fw-bold">
+                                {{ customer.wallet_balance|intcomma }} تومان
+                            </span>
+                        {% else %}
+                            <span class="text-muted">۰</span>
+                        {% endif %}
+                    </td>
+
+                    <td class="text-center">
+                        <a href="{% url 'customer_transactions' customer.id %}"
+                           class="btn btn-sm btn-outline-primary">
+                            تراکنش‌ها
+                        </a>
+                    </td>
+
+                    <td class="text-center">
+                        <button class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal"
+                                data-bs-target="#deleteModal{{ customer.id }}">
+                            حذف
+                        </button>
+                    </td>
+                </tr>
+
+                <!-- مودال حذف -->
+                <div class="modal fade" id="deleteModal{{ customer.id }}">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header bg-danger text-white">
+                                <h5 class="modal-title">حذف مشتری</h5>
+                                <button type="button" class="btn-close"
+                                        data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body text-center">
+                                حذف {{ customer.get_full_name|default:customer.phone_number }}؟
+                            </div>
+                            <div class="modal-footer">
+                                <form method="post"
+                                      action="{% url 'customer_delete' customer.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-danger">
+                                        حذف
+                                    </button>
+                                </form>
+                                <button class="btn btn-secondary"
+                                        data-bs-dismiss="modal">انصراف</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,559 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .showtime-row {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 10px;
+        transition: all 0.3s ease;
+    }
+    .showtime-row:hover {
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .showtime-row.deleted {
+        background: #ffe0e0;
+        opacity: 0.5;
+    }
+    .showtime-row.deleted .form-control,
+    .showtime-row.deleted .form-check-input {
+        pointer-events: none;
+    }
+    .showtime-header {
+        background: linear-gradient(135deg, #0d6efd, #6610f2);
+        color: white;
+        border-radius: 10px;
+        padding: 15px 20px;
+        margin-bottom: 15px;
+    }
+    .btn-add-showtime {
+        border: 2px dashed #0d6efd;
+        color: #0d6efd;
+        background: transparent;
+        border-radius: 10px;
+        padding: 12px;
+        width: 100%;
+        font-size: 1rem;
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+    .btn-add-showtime:hover {
+        background: #0d6efd;
+        color: white;
+    }
+    .showtime-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #0d6efd;
+        color: white;
+        font-size: 0.85rem;
+        font-weight: bold;
+        margin-left: 8px;
+    }
+    .deactivate-overlay {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.6);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .deactivate-modal {
+        background: white;
+        border-radius: 16px;
+        padding: 30px;
+        max-width: 450px;
+        text-align: center;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        animation: modalIn 0.3s ease;
+    }
+    @keyframes modalIn {
+        from { transform: scale(0.8); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+    }
+    /* بَج شمارنده */
+    .active-count-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 1rem;
+    }
+    .active-count-badge .count-number {
+        background: rgba(255,255,255,0.25);
+        padding: 2px 12px;
+        border-radius: 50px;
+        min-width: 30px;
+        text-align: center;
+        font-weight: bold;
+    }
+    /* زرد شدن بَج وقتی صفر هست */
+    .active-count-badge.zero-warning .count-number {
+        background: #ffc107;
+        color: #000;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card shadow">
+            <div class="card-header text-white"
+                 style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                <h4 class="mb-0">
+                    <i class="bi bi-building"></i> {{ title }}
+                </h4>
+            </div>
+            <div class="card-body">
+
+                <!-- خطاهای کلی فرم سینما -->
+                {% if form.non_field_errors %}
+                    {% for error in form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle"></i> {{ error }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="post" enctype="multipart/form-data"
+                      novalidate id="cinemaForm">
+                    {% csrf_token %}
+
+                    <!-- ======== اطلاعات سینما ======== -->
+                    <h5 class="mb-3 text-primary">
+                        <i class="bi bi-info-circle"></i> اطلاعات سینما
+                    </h5>
+
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <div class="form-text">{{ field.help_text }}</div>
+                        {% endif %}
+                        {% if field.errors %}
+                            {% for error in field.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ error }}
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+
+                    <hr class="my-4">
+
+                    <!-- ======== بخش سانس‌ها ======== -->
+                    <div class="showtime-header d-flex justify-content-between
+                                align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-clock"></i> سانس‌های سینما
+                        </h5>
+                        <span class="badge bg-light text-dark fs-6
+                                     active-count-badge"
+                              id="activeCountBadge">
+                            <i class="bi bi-film"></i>
+                            <span id="activeCount">0</span> سانس فعال
+                        </span>
+                    </div>
+
+                    <!-- خطاهای کلی فرم‌ست -->
+                    {% if formset.non_form_errors %}
+                        {% for error in formset.non_form_errors %}
+                            <div class="alert alert-danger mt-2">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <!-- Management Form -->
+                    {{ formset.management_form }}
+
+                    <div id="showtimeContainer">
+                        {% for st_form in formset %}
+                        <div class="showtime-row
+                             {% if st_form.instance.pk and st_form.DELETE.value %}deleted{% endif %}"
+                             data-index="{{ forloop.counter0 }}">
+
+                            <!-- فیلدهای مخفی -->
+                            {% for hidden in st_form.hidden_fields %}
+                                {{ hidden }}
+                            {% endfor %}
+
+                            <div class="row align-items-end">
+                                <!-- ساعت سانس -->
+                                <div class="col-md-4">
+                                    <label class="form-label">
+                                        <span class="showtime-number">
+                                            {{ forloop.counter }}
+                                        </span>
+                                        ساعت سانس
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    {{ st_form.time }}
+                                    {% if st_form.time.errors %}
+                                        {% for error in st_form.time.errors %}
+                                            <div class="text-danger small mt-1">
+                                                {{ error }}
+                                            </div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+
+                                <!-- عنوان سانس -->
+                                <div class="col-md-4">
+                                    <label class="form-label">عنوان سانس</label>
+                                    {{ st_form.label }}
+                                    {% if st_form.label.errors %}
+                                        {% for error in st_form.label.errors %}
+                                            <div class="text-danger small mt-1">
+                                                {{ error }}
+                                            </div>
+                                        {% endfor %}
+                                    {% endif %}
+                                </div>
+
+                                <!-- تیک فعال -->
+                                <div class="col-md-2 text-center">
+                                    <label class="form-label d-block">فعال</label>
+                                    {{ st_form.is_active }}
+                                </div>
+
+                                <!-- دکمه حذف -->
+                                <div class="col-md-2">
+                                    <div class="d-none delete-checkbox">
+                                        {{ st_form.DELETE }}
+                                    </div>
+                                    {% if st_form.instance.pk and st_form.DELETE.value %}
+                                    <button type="button"
+                                        class="btn btn-warning btn-sm w-100
+                                               btn-delete-showtime">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                        بازگردانی
+                                    </button>
+                                    {% else %}
+                                    <button type="button"
+                                        class="btn btn-outline-danger btn-sm w-100
+                                               btn-delete-showtime">
+                                        <i class="bi bi-trash"></i> حذف
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- خطاهای کلی فرم سانس -->
+                            {% for key, errors in st_form.errors.items %}
+                                {% if key == '__all__' %}
+                                    {% for error in errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ error }}
+                                        </div>
+                                    {% endfor %}
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- دکمه افزودن سانس -->
+                    <button type="button" class="btn-add-showtime mt-3"
+                            id="addShowtime">
+                        <i class="bi bi-plus-circle"></i> افزودن سانس جدید
+                    </button>
+
+                    <p class="text-muted small mt-2">
+                        <i class="bi bi-info-circle"></i>
+                        {% if is_edit %}
+                            در صورت حذف یا غیرفعال کردن تمام سانس‌ها،
+                            سینما غیرفعال خواهد شد و نیاز به تأیید شما دارد.
+                        {% else %}
+                            حداقل ۱ سانس فعال برای ایجاد سینمای فعال الزامی است.
+                            در غیر این صورت سینما غیرفعال ایجاد خواهد شد.
+                        {% endif %}
+                    </p>
+
+                    <!-- ======== دکمه‌های اکشن ======== -->
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="bi bi-check-lg"></i> {{ button_text }}
+                        </button>
+                        <a href="{% url 'admin_cinema_list' %}"
+                           class="btn btn-secondary btn-lg">
+                            <i class="bi bi-x-lg"></i> انصراف
+                        </a>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ======== مودال هشدار غیرفعال‌سازی ======== -->
+{% if show_deactivate_warning %}
+<div class="deactivate-overlay" id="deactivateWarning">
+    <div class="deactivate-modal">
+        <i class="bi bi-exclamation-triangle text-warning"
+           style="font-size: 3rem;"></i>
+        <h4 class="mt-3 text-danger">⚠️ هشدار!</h4>
+        <p class="mt-2">
+            {{ warning_message }}
+            <br><br>
+            {% if is_edit %}
+                در صورت تأیید، سینمای
+                <strong>«{{ cinema.name }}»</strong>
+                <span class="text-danger fw-bold">غیرفعال</span> خواهد شد.
+            {% else %}
+                در صورت تأیید، سینمای
+                <strong>«{{ cinema_name }}»</strong>
+                به صورت
+                <span class="text-danger fw-bold">غیرفعال</span>
+                ایجاد خواهد شد.
+            {% endif %}
+        </p>
+        <div class="d-flex gap-2 justify-content-center mt-4">
+            <button type="button" class="btn btn-danger px-4"
+                    id="btnConfirmDeactivate">
+                <i class="bi bi-check"></i>
+                {% if is_edit %}
+                    تأیید و غیرفعال‌سازی
+                {% else %}
+                    تأیید و ایجاد غیرفعال
+                {% endif %}
+            </button>
+            <button type="button" class="btn btn-secondary px-4"
+                    id="btnCancelDeactivate">
+                <i class="bi bi-x"></i> انصراف
+            </button>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    var container   = document.getElementById('showtimeContainer');
+    var totalInput  = document.querySelector('[name="showtimes-TOTAL_FORMS"]');
+    var addBtn      = document.getElementById('addShowtime');
+    var counterSpan = document.getElementById('activeCount');
+    var badge       = document.getElementById('activeCountBadge');
+
+    /* ============================================================
+       شمارنده سانس‌های فعال
+       شرط: غیرحذف‌شده + تیک is_active خورده
+    ============================================================ */
+    function updateActiveCount() {
+        var count = 0;
+
+        container.querySelectorAll('.showtime-row').forEach(function (row) {
+            // ۱) اگه کلاس deleted داره → حساب نکن
+            if (row.classList.contains('deleted')) return;
+
+            // ۲) اگه چک‌باکس حذف تیک خورده → حساب نکن
+            var delCb = row.querySelector(
+                '.delete-checkbox input[type="checkbox"]'
+            );
+            if (delCb && delCb.checked) return;
+
+            // ۳) فقط اگه تیک فعال (is_active) خورده باشه → حساب کن
+            var activeCb = row.querySelector('input[name$="-is_active"]');
+            if (!activeCb || !activeCb.checked) return;
+
+            count++;
+        });
+
+        counterSpan.textContent = count;
+
+        // اگه صفر بود → بَج زرد شه
+        if (count === 0) {
+            badge.classList.add('zero-warning');
+        } else {
+            badge.classList.remove('zero-warning');
+        }
+    }
+    updateActiveCount();
+
+    /* ============================================================
+       گوش دادن به تغییر تیک فعال → آپدیت آنی شمارنده
+    ============================================================ */
+    container.addEventListener('change', function (e) {
+        if (e.target.name && e.target.name.endsWith('-is_active')) {
+            updateActiveCount();
+        }
+    });
+
+    /* ============================================================
+       افزودن سانس جدید
+    ============================================================ */
+    addBtn.addEventListener('click', function () {
+        var idx = parseInt(totalInput.value);
+
+        var row = document.createElement('div');
+        row.className = 'showtime-row';
+        row.setAttribute('data-index', idx);
+        row.setAttribute('data-new', 'true');
+
+        row.innerHTML =
+            '<div class="row align-items-end">' +
+
+                /* ساعت سانس */
+                '<div class="col-md-4">' +
+                    '<label class="form-label">' +
+                        '<span class="showtime-number">+</span> ' +
+                        'ساعت سانس <span class="text-danger">*</span>' +
+                    '</label>' +
+                    '<input type="time" ' +
+                           'name="showtimes-' + idx + '-time" ' +
+                           'id="id_showtimes-' + idx + '-time" ' +
+                           'class="form-control">' +
+                '</div>' +
+
+                /* عنوان سانس */
+                '<div class="col-md-4">' +
+                    '<label class="form-label">عنوان سانس</label>' +
+                    '<input type="text" ' +
+                           'name="showtimes-' + idx + '-label" ' +
+                           'id="id_showtimes-' + idx + '-label" ' +
+                           'class="form-control" ' +
+                           'placeholder="مثلاً: سانس صبح">' +
+                '</div>' +
+
+                /* تیک فعال */
+                '<div class="col-md-2 text-center">' +
+                    '<label class="form-label d-block">فعال</label>' +
+                    '<input type="checkbox" ' +
+                           'name="showtimes-' + idx + '-is_active" ' +
+                           'id="id_showtimes-' + idx + '-is_active" ' +
+                           'class="form-check-input" checked>' +
+                '</div>' +
+
+                /* دکمه حذف */
+                '<div class="col-md-2">' +
+                    '<div class="d-none delete-checkbox">' +
+                        '<input type="checkbox" ' +
+                               'name="showtimes-' + idx + '-DELETE" ' +
+                               'id="id_showtimes-' + idx + '-DELETE">' +
+                    '</div>' +
+                    '<button type="button" ' +
+                            'class="btn btn-outline-danger btn-sm w-100 ' +
+                            'btn-delete-showtime">' +
+                        '<i class="bi bi-trash"></i> حذف' +
+                    '</button>' +
+                '</div>' +
+
+            '</div>';
+
+        container.appendChild(row);
+        totalInput.value = idx + 1;
+
+        // ایونت‌ها رو وصل کن
+        bindDeleteButton(row);
+        bindActiveCheckbox(row);
+        updateActiveCount();
+    });
+
+    /* ============================================================
+       وصل کردن ایونت به چک‌باکس فعال سانس‌های جدید
+    ============================================================ */
+    function bindActiveCheckbox(row) {
+        var activeCb = row.querySelector('input[name$="-is_active"]');
+        if (activeCb) {
+            activeCb.addEventListener('change', function () {
+                updateActiveCount();
+            });
+        }
+    }
+
+    /* ============================================================
+       حذف / بازگردانی سانس
+    ============================================================ */
+    function bindDeleteButton(row) {
+        var btn = row.querySelector('.btn-delete-showtime');
+        if (!btn) return;
+
+        btn.addEventListener('click', function () {
+            var delCb   = row.querySelector(
+                '.delete-checkbox input[type="checkbox"]'
+            );
+            var idField = row.querySelector('input[name$="-id"]');
+            var hasId   = idField && idField.value && idField.value !== '';
+
+            if (hasId) {
+                /* ---- سانس ذخیره‌شده → toggle ---- */
+                if (row.classList.contains('deleted')) {
+                    // بازگردانی
+                    row.classList.remove('deleted');
+                    if (delCb) delCb.checked = false;
+                    btn.className =
+                        'btn btn-outline-danger btn-sm w-100 btn-delete-showtime';
+                    btn.innerHTML =
+                        '<i class="bi bi-trash"></i> حذف';
+                } else {
+                    // علامت حذف
+                    row.classList.add('deleted');
+                    if (delCb) delCb.checked = true;
+                    btn.className =
+                        'btn btn-warning btn-sm w-100 btn-delete-showtime';
+                    btn.innerHTML =
+                        '<i class="bi bi-arrow-counterclockwise"></i> بازگردانی';
+                }
+            } else {
+                /* ---- سانس جدید → حذف از DOM ---- */
+                row.remove();
+            }
+
+            updateActiveCount();
+        });
+    }
+
+    // اتصال به ردیف‌های موجود
+    container.querySelectorAll('.showtime-row').forEach(function (row) {
+        bindDeleteButton(row);
+        bindActiveCheckbox(row);
+    });
+
+    /* ============================================================
+       مودال هشدار غیرفعال‌سازی
+    ============================================================ */
+    var overlay = document.getElementById('deactivateWarning');
+    if (overlay) {
+
+        // انصراف → فقط مودال رو ببند
+        document.getElementById('btnCancelDeactivate')
+            .addEventListener('click', function () {
+                overlay.remove();
+            });
+
+        // تأیید → فیلد مخفی اضافه کن و فرم رو سابمیت کن
+        document.getElementById('btnConfirmDeactivate')
+            .addEventListener('click', function () {
+                var mainForm = document.getElementById('cinemaForm');
+
+                // فیلد confirm_deactivate اضافه کن
+                var inp   = document.createElement('input');
+                inp.type  = 'hidden';
+                inp.name  = 'confirm_deactivate';
+                inp.value = 'yes';
+                mainForm.appendChild(inp);
+
+                mainForm.submit();
+            });
+    }
+
+});
+</script>
+{% endblock %}

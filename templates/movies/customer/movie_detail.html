@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ movie.title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+
+            <!-- ═══ کارت اطلاعات فیلم ═══ -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-film me-2"></i>
+                        {{ movie.title }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        {% if movie.genre %}
+                            <span class="badge bg-info text-dark fs-6">
+                                <i class="bi bi-tag me-1"></i>{{ movie.genre.name }}
+                            </span>
+                        {% endif %}
+                        <span class="badge bg-secondary fs-6">
+                            <i class="bi bi-clock me-1"></i>{{ movie.duration_display }}
+                        </span>
+                    </div>
+
+                    <h6 class="fw-bold mt-3">
+                        <i class="bi bi-card-text me-1"></i>خلاصه داستان:
+                    </h6>
+                    <p class="text-muted">{{ movie.summary }}</p>
+
+                    <hr>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <h6 class="fw-bold">
+                                <i class="bi bi-megaphone me-1"></i>کارگردان:
+                            </h6>
+                            <p>{{ movie.director }}</p>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="fw-bold">
+                                <i class="bi bi-people me-1"></i>بازیگران اصلی:
+                            </h6>
+                            <p>{{ movie.cast }}</p>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="fw-bold">
+                                <i class="bi bi-hourglass-split me-1"></i>مدت زمان:
+                            </h6>
+                            <p>
+                                <span class="text-primary fw-bold">{{ movie.duration_display }}</span>
+                                <small class="text-muted">({{ movie.duration }} دقیقه)</small>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ بخش برنامه‌های اکران ═══ -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-calendar-event me-2"></i>
+                        برنامه‌های اکران این فیلم
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if screening_list %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>
+                                            <i class="bi bi-building me-1"></i>سینما
+                                        </th>
+                                        <th>
+                                            <i class="bi bi-calendar-date me-1"></i>تاریخ
+                                        </th>
+                                        <th>
+                                            <i class="bi bi-clock me-1"></i>ساعت
+                                        </th>
+                                        <th>
+                                            <i class="bi bi-cash me-1"></i>قیمت
+                                        </th>
+                                        <th>
+                                            <i class="bi bi-people me-1"></i>ظرفیت
+                                        </th>
+                                        <th>عملیات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in screening_list %}
+                                        <tr>
+                                            <td class="fw-bold">
+                                                <i class="bi bi-geo-alt text-danger me-1"></i>
+                                                {{ item.screening.cinema.name }}
+                                            </td>
+                                            <td>
+                                                <span class="text-primary fw-bold">
+                                                    {{ item.jalali_weekday }}
+                                                </span>
+                                                <br>
+                                                <small class="text-muted" dir="ltr">
+                                                    {{ item.jalali_date }}
+                                                </small>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-secondary fs-6" dir="ltr">
+                                                    {{ item.screening.start_time|time:"H:i" }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="text-success fw-bold">
+                                                    {{ item.screening.price|floatformat:0 }}
+                                                </span>
+                                                <small class="text-muted">تومان</small>
+                                            </td>
+                                            <td>
+                                                {% if item.screening.is_full %}
+                                                    <span class="badge bg-danger">تکمیل</span>
+                                                {% else %}
+                                                    <span class="badge bg-success">
+                                                        {{ item.screening.remaining_capacity }} نفر
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if item.screening.is_past %}
+                                                    <span class="btn btn-sm btn-outline-secondary disabled">
+                                                        <i class="bi bi-clock-history me-1"></i>گذشته
+                                                    </span>
+                                                {% elif item.screening.is_full %}
+                                                    <span class="btn btn-sm btn-outline-danger disabled">
+                                                        <i class="bi bi-x-circle me-1"></i>تکمیل
+                                                    </span>
+                                                {% else %}
+                                                    <a href="{% url 'customer_screening_detail' item.screening.pk %}"
+                                                       class="btn btn-sm btn-success">
+                                                        <i class="bi bi-ticket-perforated me-1"></i>رزرو بلیط
+                                                    </a>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="bi bi-calendar-x text-muted" style="font-size: 3rem;"></i>
+                            <p class="text-muted mt-3 fs-5">
+                                در حال حاضر برنامه اکرانی برای این فیلم ثبت نشده است.
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- ═══ دکمه بازگشت ═══ -->
+            <div class="text-center mb-4">
+                <a href="{% url 'customer_movie_list' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-right me-1"></i>بازگشت به لیست فیلم‌ها
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

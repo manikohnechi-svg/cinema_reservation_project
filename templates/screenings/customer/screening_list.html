@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}برنامه اکران{% endblock %}
+
+{% block content %}
+<!-- هدر -->
+<div class="page-header">
+    <h2><i class="bi bi-calendar-event"></i> برنامه اکران</h2>
+</div>
+
+<!-- فیلترها -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-bold">جستجو</label>
+                <div class="search-box w-100" style="max-width: 100%;">
+                    <i class="bi bi-search search-icon"></i>
+                    <input type="text" name="search" class="form-control"
+                           placeholder="نام فیلم یا سینما..."
+                           value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold">سینما</label>
+                <select name="cinema" class="form-select">
+                    <option value="">همه سینماها</option>
+                    {% for cinema in cinemas %}
+                    <option value="{{ cinema.pk }}" {% if selected_cinema == cinema.pk|stringformat:"d" %}selected{% endif %}>
+                        {{ cinema.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold">تاریخ (شمسی)</label>
+                <input type="text" name="date" class="form-control" dir="ltr"
+                       placeholder="1404/12/15" value="{{ selected_date }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel"></i> فیلتر
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- لیست سانس‌ها -->
+<div class="row g-4">
+    {% for screening in screenings %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 shadow-sm {% if screening.is_full %}border-danger{% elif screening.is_past %}border-secondary{% endif %}">
+            <!-- پوستر فیلم -->
+            {% if screening.movie.poster %}
+            <img src="{{ screening.movie.poster.url }}" class="card-img-top" alt="{{ screening.movie.title }}" style="height: 200px; object-fit: cover;">
+            {% else %}
+            <div class="card-img-top d-flex align-items-center justify-content-center" style="height: 200px; background: linear-gradient(135deg, #e94560, #0f3460);">
+                <i class="bi bi-film text-white" style="font-size: 4rem;"></i>
+            </div>
+            {% endif %}
+
+            <div class="card-body">
+                <h5 class="card-title fw-bold">{{ screening.movie.title }}</h5>
+
+                <div class="mb-2">
+                    <i class="bi bi-building text-primary"></i>
+                    <strong>{{ screening.cinema.name }}</strong>
+                    <small class="text-muted">- {{ screening.cinema.city }}</small>
+                </div>
+
+                <div class="mb-2">
+                    <i class="bi bi-calendar text-success"></i>
+                    <span dir="ltr">{{ screening.jalali_date }}</span>
+                    <span class="badge bg-light text-dark">{{ screening.jalali_weekday }}</span>
+                </div>
+
+                <div class="mb-2">
+                    <i class="bi bi-clock text-warning"></i>
+                    ساعت <strong dir="ltr">{{ screening.start_time|time:"H:i" }}</strong>
+                    {% if screening.end_time %}
+                        تا <strong dir="ltr">{{ screening.end_time|time:"H:i" }}</strong>
+                    {% endif %}
+                </div>
+
+                <div class="mb-2">
+                    <i class="bi bi-cash text-success"></i>
+                    <strong>{{ screening.price|floatformat:0 }}</strong> تومان
+                </div>
+
+                <!-- نوار ظرفیت -->
+                <div class="mt-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <small>ظرفیت:</small>
+                        <small>{{ screening.remaining_capacity }} از {{ screening.total_capacity }} باقی‌مانده</small>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar {% if screening.availability_percentage > 80 %}bg-danger{% elif screening.availability_percentage > 50 %}bg-warning{% else %}bg-success{% endif %}"
+                             style="width: {{ screening.availability_percentage }}%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-footer bg-transparent border-0 pb-3">
+                {% if screening.is_past %}
+                    <button class="btn btn-secondary w-100" disabled>
+                        <i class="bi bi-clock-history"></i> سانس گذشته
+                    </button>
+                {% elif screening.is_full %}
+                    <button class="btn btn-danger w-100" disabled>
+                        <i class="bi bi-x-circle"></i> تکمیل ظرفیت
+                    </button>
+                {% else %}
+                    <a href="{% url 'customer_screening_detail' screening.pk %}" class="btn btn-primary w-100">
+                        <i class="bi bi-ticket-perforated"></i> مشاهده و رزرو
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="empty-state">
+            <i class="bi bi-calendar-event"></i>
+            <p>برنامه اکرانی یافت نشد.</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

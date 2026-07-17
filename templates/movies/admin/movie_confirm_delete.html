@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}حذف فیلم{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="card shadow" style="border-top: 4px solid #dc3545;">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        تأیید حذف فیلم
+                    </h4>
+                </div>
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-film text-danger" style="font-size: 3rem;"></i>
+                    <p class="fs-5 mt-3">آیا مطمئنید که می‌خواهید فیلم</p>
+                    <h3 class="text-danger fw-bold">«{{ movie.title }}»</h3>
+
+                    {% if movie.genre %}
+                    <p class="text-muted">ژانر: {{ movie.genre.name }} | کارگردان: {{ movie.director }}</p>
+                    {% else %}
+                    <p class="text-muted">کارگردان: {{ movie.director }}</p>
+                    {% endif %}
+
+                    {# ── اطلاعات اکران و رزرو ── #}
+                    {% if active_screening_count > 0 or active_reservation_count > 0 %}
+                    <div class="alert alert-info mt-3 text-start">
+                        <i class="bi bi-info-circle-fill"></i>
+                        <strong>توجه:</strong> با حذف این فیلم:
+                        <ul class="mt-2 mb-0">
+                            {% if active_screening_count > 0 %}
+                            <li>
+                                <strong>{{ active_screening_count }} برنامه اکران فعال</strong>
+                                بدون تغییر باقی می‌ماند و به‌موقع برگزار خواهد شد.
+                            </li>
+                            {% endif %}
+                            {% if active_reservation_count > 0 %}
+                            <li>
+                                <strong>{{ active_reservation_count }} رزرو فعال</strong>
+                                دست‌نخورده باقی می‌ماند و بلیط مشتریان معتبر خواهد بود.
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <div class="alert alert-secondary mt-3">
+                        <i class="bi bi-eye-slash-fill text-secondary"></i>
+                        فیلم از لیست فیلم‌ها حذف خواهد شد اما اکران‌ها و رزروهای قبلی تغییری نمی‌کنند.
+                    </div>
+
+                    <form method="post" class="mt-4">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-lg me-2">
+                            <i class="bi bi-trash me-1"></i>بله، حذف شود
+                        </button>
+                        <a href="{% url 'admin_movie_list' %}" class="btn btn-secondary btn-lg">
+                            <i class="bi bi-x-lg"></i> انصراف
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}درگاه پرداخت{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-5">
+
+            <div class="card border-0 shadow" style="border-radius: 16px; overflow: hidden;">
+
+                <!-- ── هدر درگاه ── -->
+                <div class="text-center py-4" style="background: linear-gradient(135deg, #1a237e, #283593);">
+                    <i class="bi bi-bank2 text-white display-5 mb-2 d-block"></i>
+                    <h5 class="text-white mb-1">درگاه پرداخت اینترنتی</h5>
+                    <p class="text-white-50 mb-0" style="font-size: 0.85rem;">سامانه شبیه‌سازی شده</p>
+                </div>
+
+                <!-- ── مبلغ ── -->
+                <div class="bg-light text-center py-3 border-bottom">
+                    <small class="text-muted">مبلغ قابل پرداخت:</small>
+                    <div class="fw-bold text-primary" style="font-size: 1.4rem;">
+                        {{ amount|intcomma }} <small>تومان</small>
+                    </div>
+                </div>
+
+                <div class="card-body p-4">
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        <!-- ── شماره کارت ── -->
+                        <div class="mb-3">
+                            <label for="{{ form.card_number.id_for_label }}" class="form-label small fw-bold">
+                                <i class="bi bi-credit-card me-1"></i>{{ form.card_number.label }}
+                            </label>
+                            {{ form.card_number }}
+                            {% for error in form.card_number.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- ── CVV2 + تاریخ انقضا (یک ردیف) ── -->
+                        <div class="row g-2 mb-3">
+                            <div class="col-4">
+                                <label for="{{ form.cvv2.id_for_label }}" class="form-label small fw-bold">
+                                    {{ form.cvv2.label }}
+                                </label>
+                                {{ form.cvv2 }}
+                                {% for error in form.cvv2.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            <div class="col-4">
+                                <label for="{{ form.expire_month.id_for_label }}" class="form-label small fw-bold">
+                                    {{ form.expire_month.label }}
+                                </label>
+                                {{ form.expire_month }}
+                                {% for error in form.expire_month.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            <div class="col-4">
+                                <label for="{{ form.expire_year.id_for_label }}" class="form-label small fw-bold">
+                                    {{ form.expire_year.label }}
+                                </label>
+                                {{ form.expire_year }}
+                                {% for error in form.expire_year.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- ── رمز دوم ── -->
+                        <div class="mb-4">
+                            <label for="{{ form.second_password.id_for_label }}" class="form-label small fw-bold">
+                                <i class="bi bi-lock me-1"></i>{{ form.second_password.label }}
+                            </label>
+                            {{ form.second_password }}
+                            {% for error in form.second_password.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- ── دکمه‌ها ── -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg fw-bold">
+                                <i class="bi bi-check-circle me-2"></i>پرداخت
+                            </button>
+                            <a href="{% url 'payment_cancel' %}" class="btn btn-outline-danger">
+                                <i class="bi bi-x-circle me-1"></i>انصراف از پرداخت
+                            </a>
+                        </div>
+
+                    </form>
+                </div>
+
+                <!-- ── فوتر ── -->
+                <div class="card-footer bg-light text-center py-2">
+                    <small class="text-muted">
+                        <i class="bi bi-shield-lock me-1"></i>
+                        این یک درگاه شبیه‌سازی شده است و هیچ مبلغی کسر نمی‌شود.
+                    </small>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

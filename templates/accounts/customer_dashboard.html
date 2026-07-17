@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}داشبورد مشتری{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <!-- خوش‌آمدگویی -->
+    <div class="text-center mb-5">
+        <h2 class="mb-3">خوش آمدید، {{ user.first_name }}!</h2>
+        <p class="text-muted">شما به عنوان <strong class="text-primary">مشتری</strong> وارد شده‌اید.</p>
+    </div>
+
+    <!-- کارت‌های اصلی -->
+    <div class="row g-4 justify-content-center">
+
+        <!-- فیلم‌های در حال اکران -->
+        <div class="col-md-4 col-sm-6">
+            <div class="card h-100 shadow-sm border-0 border-top border-primary border-3">
+                <div class="card-body text-center d-flex flex-column">
+                    <div class="mb-3" style="font-size: 3rem;">🎬</div>
+                    <h5 class="card-title">فیلم‌های در حال اکران</h5>
+                    <p class="card-text text-muted">مشاهده و رزرو بلیت فیلم‌ها</p>
+                    <a href="{% url 'customer_movie_list' %}" class="btn btn-primary mt-auto">
+                        <i class="bi bi-film me-1"></i>مشاهده فیلم‌ها
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- رزروهای من -->
+        <div class="col-md-4 col-sm-6">
+            <div class="card h-100 shadow-sm border-0 border-top border-success border-3">
+                <div class="card-body text-center d-flex flex-column">
+                    <div class="mb-3" style="font-size: 3rem;">🎫</div>
+                    <h5 class="card-title">رزروهای من</h5>
+                    <p class="card-text text-muted">مشاهده بلیت‌های رزرو شده</p>
+                    <button class="btn btn-secondary mt-auto disabled">
+                        <i class="bi bi-ticket-perforated me-1"></i>به زودی...
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- کیف پول -->
+        <div class="col-md-4 col-sm-6">
+            <div class="card h-100 shadow-sm border-0 border-top border-warning border-3">
+                <div class="card-body text-center d-flex flex-column">
+                    <div class="mb-3" style="font-size: 3rem;">💰</div>
+                    <h5 class="card-title">کیف پول</h5>
+                    <p class="card-text text-muted">
+                        موجودی:
+                        <strong class="text-success">
+                            {% if user.wallet_balance %}
+                                {{ user.wallet_balance|floatformat:0 }}
+                            {% else %}
+                                ۰
+                            {% endif %}
+                            تومان
+                        </strong>
+                    </p>
+                    <button class="btn btn-secondary mt-auto disabled">
+                        <i class="bi bi-wallet2 me-1"></i>به زودی...
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- سینماها -->
+        <div class="col-md-4 col-sm-6">
+            <div class="card h-100 shadow-sm border-0 border-top border-danger border-3">
+                <div class="card-body text-center d-flex flex-column">
+                    <div class="mb-3" style="font-size: 3rem;">🏛️</div>
+                    <h5 class="card-title">سینماها</h5>
+                    <p class="card-text text-muted">مشاهده لیست سینماها و امکانات</p>
+                    <a href="{% url 'customer_cinema_list' %}" class="btn btn-danger mt-auto">
+                        <i class="bi bi-building me-1"></i>مشاهده سینماها
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- دکمه -->
+    <div class="text-center mt-5">
+        <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-lg">
+            <i class="bi bi-box-arrow-right me-1"></i>خروج از حساب
+        </a>
+    </div>
+
+</div>
+{% endblock %}

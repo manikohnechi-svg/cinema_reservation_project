@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}حذف سینما{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow" style="border-top: 4px solid #dc3545;">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0"><i class="bi bi-exclamation-triangle-fill"></i> حذف سینما</h4>
+            </div>
+            <div class="card-body text-center py-5">
+                <i class="bi bi-trash text-danger" style="font-size: 3rem;"></i>
+                <p class="fs-5 mt-3">آیا مطمئنید که می‌خواهید سینمای</p>
+                <h3 class="text-danger fw-bold">«{{ cinema.name }}»</h3>
+                <p class="text-muted">شهر: {{ cinema.city }}</p>
+                <p class="text-muted">ظرفیت: {{ cinema.capacity }} نفر</p>
+
+                {# ── هشدار اکران‌ها ── #}
+                {% if active_screening_count > 0 %}
+                <div class="alert alert-warning mt-3 text-start">
+                    <i class="bi bi-camera-reels-fill"></i>
+                    <strong>{{ active_screening_count }} برنامه اکران فعال</strong>
+                    در این سینما وجود دارد که همگی غیرفعال خواهند شد.
+                </div>
+                {% endif %}
+
+                {# ── هشدار رزروها ── #}
+                {% if reservation_count > 0 %}
+                <div class="alert alert-danger mt-3 text-start">
+                    <i class="bi bi-people-fill"></i>
+                    <strong>{{ reservation_count }} رزرو فعال</strong>
+                    در این سینما وجود دارد.
+                    <br>
+                    <i class="bi bi-wallet2"></i>
+                    مبلغ کل بازگشتی:
+                    <strong class="text-danger">{{ total_refund|floatformat:0 }} تومان</strong>
+                    <br>
+                    <small class="text-muted">
+                        تمام رزروها لغو شده و مبلغ به کیف پول مشتریان بازگردانده خواهد شد.
+                    </small>
+                </div>
+                {% else %}
+                <div class="alert alert-info mt-3">
+                    <i class="bi bi-info-circle"></i>
+                    هیچ رزرو فعالی برای اکران‌های این سینما وجود ندارد.
+                </div>
+                {% endif %}
+
+                {# ── هشدار نهایی ── #}
+                <div class="alert alert-secondary mt-3">
+                    <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+                    <strong>توجه:</strong> این عملیات غیرقابل بازگشت است!
+                </div>
+
+                <form method="post" class="mt-4">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-lg me-2">
+                        <i class="bi bi-trash"></i>
+                        {% if reservation_count > 0 %}
+                            بله، حذف و بازگشت وجه
+                        {% else %}
+                            بله، حذف شود
+                        {% endif %}
+                    </button>
+                    <a href="{% url 'admin_cinema_list' %}" class="btn btn-secondary btn-lg">
+                        <i class="bi bi-x-lg"></i> انصراف
+                    </a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

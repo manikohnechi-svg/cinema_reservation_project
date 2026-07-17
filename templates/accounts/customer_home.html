@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}صفحه اصلی{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <!-- ───── خوش‌آمدگویی ───── -->
+    <div class="text-center mb-5">
+        <div class="mb-3">
+            <i class="bi bi-person-circle text-primary" style="font-size: 4rem;"></i>
+        </div>
+        <h2 class="fw-bold mb-2">خوش آمدید، {{ user.first_name|default:user.username }}!</h2>
+    </div>
+
+    <!-- ───── کارت‌های اصلی ───── -->
+    <div class="row g-4 justify-content-center">
+
+        <!-- کارت فیلم‌ها -->
+        <div class="col-lg-3 col-md-6 col-sm-6">
+            <div class="card h-100 shadow-sm border-0"
+                 style="border-top: 4px solid #0d6efd !important; transition: transform 0.2s;"
+                 onmouseenter="this.style.transform='translateY(-5px)'"
+                 onmouseleave="this.style.transform='translateY(0)'">
+                <div class="card-body text-center d-flex flex-column">
+                    <div class="mb-3">
+                        <i class="bi bi-camera-reels text-primary" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="card-title fw-bold">فیلم‌ها</h5>
+                    <p class="card-text text-muted small">جستجو و مشاهده فیلم‌های در حال اکران</p>
+                    <a href="{% url 'customer_movie_list' %}" class="btn btn-primary mt-auto">
+                        <i class="bi bi-eye me-1"></i> مشاهده فیلم‌ها
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- کارت سینماها -->
+        <div class="col-lg-3 col-md-6 col-sm-6">
+            <div class="card h-100 shadow-sm border-0"
+                 style="border-top: 4px solid #dc3545 !important; transition: transform 0.2s;"
+                 onmouseenter="this.style.transform='translateY(-5px)'"
+                 onmouseleave="this.style.transform='translateY(0)'">
+                <div class="card-body text-center d-flex flex-column">
+                    <div class="mb-3">
+                        <i class="bi bi-building text-danger" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="card-title fw-bold">سینماها</h5>
+                    <p class="card-text text-muted small">مشاهده لیست سینماها و امکانات</p>
+                    <a href="{% url 'customer_cinema_list' %}" class="btn btn-danger mt-auto">
+                        <i class="bi bi-eye me-1"></i> مشاهده سینماها
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- کارت برنامه اکران -->
+        <div class="col-lg-3 col-md-6 col-sm-6">
+            <div class="card h-100 shadow-sm border-0"
+                 style="border-top: 4px solid #0dcaf0 !important; transition: transform 0.2s;"
+                 onmouseenter="this.style.transform='translateY(-5px)'"
+                 onmouseleave="this.style.transform='translateY(0)'">
+                <div class="card-body text-center d-flex flex-column">
+                    <div class="mb-3">
+                        <i class="bi bi-calendar-event text-info" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="card-title fw-bold">برنامه اکران</h5>
+                    <p class="card-text text-muted small">مشاهده سانس‌ها و زمان‌بندی نمایش</p>
+                    <a href="{% url 'customer_screening_list' %}" class="btn btn-info text-white mt-auto">
+                        <i class="bi bi-eye me-1"></i> مشاهده برنامه اکران
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- کارت رزروهای من -->
+        <div class="col-lg-3 col-md-6 col-sm-6">
+            <div class="card h-100 shadow-sm border-0"
+                 style="border-top: 4px solid #198754 !important; transition: transform 0.2s;"
+                 onmouseenter="this.style.transform='translateY(-5px)'"
+                 onmouseleave="this.style.transform='translateY(0)'">
+                <div class="card-body text-center d-flex flex-column">
+                    <div class="mb-3">
+                        <i class="bi bi-ticket-perforated text-success" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="card-title fw-bold">رزروهای من</h5>
+                    <p class="card-text text-muted small">مشاهده بلیط‌های رزرو شده</p>
+                    <a href="{% url 'my_reservations' %}" class="btn btn-success mt-auto">
+                        <i class="bi bi-eye me-1"></i> مشاهده رزروها
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- کارت کیف پول -->
+        <div class="col-lg-3 col-md-6 col-sm-6">
+            <div class="card h-100 shadow-sm border-0"
+                 style="border-top: 4px solid #ffc107 !important; transition: transform 0.2s;"
+                 onmouseenter="this.style.transform='translateY(-5px)'"
+                 onmouseleave="this.style.transform='translateY(0)'">
+                <div class="card-body text-center d-flex flex-column">
+                    <div class="mb-3">
+                        <i class="bi bi-wallet2 text-warning" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="card-title fw-bold">کیف پول</h5>
+                    <p class="card-text text-muted small">مدیریت موجودی و شارژ حساب</p>
+                    <a href="{% url 'wallet_dashboard' %}" class="btn btn-warning text-white mt-auto">
+                        <i class="bi bi-wallet2 me-1"></i> ورود به کیف پول
+                    </a>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ───── بخش راهنما ───── -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card border-0 bg-light">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">
+                        <i class="bi bi-info-circle text-primary me-1"></i>
+                        راهنمای سریع
+                    </h6>
+                    <div class="row text-muted small">
+                        <div class="col-md-4 mb-2">
+                            <i class="bi bi-1-circle text-primary me-1"></i>
+                            ابتدا فیلم مورد نظر خود را انتخاب کنید
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <i class="bi bi-2-circle text-primary me-1"></i>
+                            سپس سینما و سانس مناسب را ببینید
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <i class="bi bi-3-circle text-primary me-1"></i>
+                            در نهایت بلیط خود را رزرو کنید
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ───── دکمه خروج ───── -->
+    <div class="text-center mt-5 mb-4">
+        <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-lg px-5">
+            <i class="bi bi-box-arrow-right me-1"></i>
+            خروج از حساب کاربری
+        </a>
+    </div>
+
+</div>
+{% endblock %}

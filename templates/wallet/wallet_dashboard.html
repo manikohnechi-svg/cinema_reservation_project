@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}کیف پول من{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- ── هدر ── -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0"><i class="bi bi-wallet2 text-primary me-2"></i>کیف پول من</h4>
+        <a href="{% url 'customer_home' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-right me-1"></i>بازگشت
+        </a>
+    </div>
+
+    <!-- ── کارت موجودی ── -->
+    <div class="card border-0 shadow-sm mb-4" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="card-body text-white text-center py-5">
+            <p class="mb-2 opacity-75" style="font-size: 0.95rem;">موجودی فعلی</p>
+            <h1 class="display-5 fw-bold mb-1">{{ wallet_balance|intcomma }} <small style="font-size: 0.4em;">تومان</small></h1>
+            <a href="{% url 'charge_amount' %}" class="btn btn-light btn-lg mt-3 px-4 fw-bold">
+                <i class="bi bi-plus-circle me-2"></i>شارژ کیف پول
+            </a>
+        </div>
+    </div>
+
+    <!-- ── تاریخچه تراکنش‌ها ── -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-bottom">
+            <h6 class="mb-0"><i class="bi bi-clock-history me-2 text-secondary"></i>تاریخچه تراکنش‌ها</h6>
+        </div>
+        <div class="card-body p-0">
+            {% if transaction_list %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>نوع</th>
+                            <th>مبلغ</th>
+                            <th>موجودی بعد</th>
+                            <th>توضیحات</th>
+                            <th>تاریخ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in transaction_list %}
+                        <tr>
+                            <td>
+                                {% if item.is_income %}
+                                    <span class="badge bg-success-subtle text-success">
+                                        <i class="bi bi-arrow-down-circle me-1"></i>
+                                        {{ item.tx.get_transaction_type_display }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-danger-subtle text-danger">
+                                        <i class="bi bi-arrow-up-circle me-1"></i>
+                                        {{ item.tx.get_transaction_type_display }}
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="{% if item.is_income %}text-success{% else %}text-danger{% endif %} fw-bold">
+                                {% if item.is_income %}+{% else %}-{% endif %}{{ item.tx.amount|intcomma }}
+                                <small class="text-muted">ت</small>
+                            </td>
+                            <td>{{ item.tx.balance_after|intcomma }} <small class="text-muted">ت</small></td>
+                            <td><small class="text-muted">{{ item.tx.description }}</small></td>
+                            <td><small class="text-muted" dir="ltr">{{ item.jalali }}</small></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-inbox display-4 d-block mb-3"></i>
+                <p>هنوز تراکنشی ثبت نشده است.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

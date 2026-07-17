@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}مدیریت سینماها{% endblock %}
+
+{% block content %}
+<!-- هدر -->
+<div class="page-header">
+    <h2><i class="bi bi-building"></i> مدیریت سینماها</h2>
+    <a href="{% url 'admin_cinema_create' %}" class="btn btn-success">
+        <i class="bi bi-plus-circle"></i> افزودن سینما
+    </a>
+</div>
+
+<!-- جدول -->
+{% if cinemas %}
+<div class="table-responsive">
+    <table class="table table-hover table-bordered bg-white shadow-sm" style="border-radius: 14px; overflow: hidden;">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>نام سینما</th>
+                <th>شهر</th>
+                <th>تلفن</th>
+                <th>ظرفیت سالن</th>
+                <th>سانس‌ها</th>
+                <th>وضعیت</th>
+                <th>عملیات</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for cinema in cinemas %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td><strong>{{ cinema.name }}</strong></td>
+                <td>{{ cinema.city }}</td>
+                <td>{{ cinema.phone|default:"-" }}</td>
+                <td>
+                    <span class="badge bg-primary">{{ cinema.capacity }} نفر</span>
+                </td>
+
+                <!-- ===== ستون سانس‌ها ===== -->
+                <td>
+                    {% with showtimes=cinema.showtimes.all %}
+                        {% if showtimes %}
+                            {% for st in showtimes %}
+                                {% if st.is_active %}
+                                    <span class="badge bg-info text-dark mb-1"
+                                          style="font-size:.82rem; display:inline-block;">
+                                        <i class="bi bi-clock"></i>
+                                        {% if st.label %}{{ st.label }} – {% endif %}{{ st.time|time:"H:i" }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary mb-1 text-decoration-line-through"
+                                          style="font-size:.78rem; display:inline-block; opacity:.65;">
+                                        <i class="bi bi-clock"></i>
+                                        {% if st.label %}{{ st.label }} – {% endif %}{{ st.time|time:"H:i" }}
+                                    </span>
+                                {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            <span class="badge bg-warning text-dark">
+                                <i class="bi bi-exclamation-triangle"></i> بدون سانس
+                            </span>
+                        {% endif %}
+                    {% endwith %}
+                </td>
+                <!-- ===== پایان ستون سانس‌ها ===== -->
+
+                <td>
+                    {% if cinema.is_active %}
+                        <span class="badge bg-success">فعال</span>
+                    {% else %}
+                        <span class="badge bg-secondary">غیرفعال</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'admin_cinema_edit' cinema.pk %}" class="btn btn-warning btn-sm">
+                        <i class="bi bi-pencil"></i> ویرایش
+                    </a>
+                    <a href="{% url 'admin_cinema_delete' cinema.pk %}" class="btn btn-danger btn-sm">
+                        <i class="bi bi-trash"></i> حذف
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-building"></i>
+    <p>هنوز سینمایی ثبت نشده است.</p>
+    <a href="{% url 'admin_cinema_create' %}" class="btn btn-success mt-2">
+        <i class="bi bi-plus-circle"></i> اولین سینما را اضافه کنید
+    </a>
+</div>
+{% endif %}
+{% endblock %}

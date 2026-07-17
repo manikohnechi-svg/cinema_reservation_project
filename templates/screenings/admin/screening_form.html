@@ -1,0 +1,350 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header text-white"
+                 style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                <h4 class="mb-0">
+                    <i class="bi bi-calendar-event"></i> {{ title }}
+                </h4>
+            </div>
+            <div class="card-body">
+
+                <!-- ═══ نمایش تمیز خطاها ═══ -->
+                {% if form.errors %}
+                    <div class="alert alert-danger border-0 shadow-sm">
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="bi bi-exclamation-triangle-fill fs-5 me-2"></i>
+                            <strong class="fs-6">خطا در ثبت برنامه اکران</strong>
+                        </div>
+                        <hr class="my-2">
+                        <ul class="mb-0 pe-3" style="list-style: none;">
+                            {% for field in form %}
+                                {% for error in field.errors %}
+                                    <li class="mb-1">
+                                        <i class="bi bi-dot fs-4"></i>
+                                        <strong>{{ field.label }}:</strong> {{ error }}
+                                    </li>
+                                {% endfor %}
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}
+                                <li class="mb-1">
+                                    <i class="bi bi-dot fs-4"></i>
+                                    {{ error }}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                <form method="post" novalidate id="screeningForm">
+                    {% csrf_token %}
+
+                    <!-- ═══ مرحله ۱: انتخاب سینما ═══ -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">
+                            <span class="badge bg-primary rounded-pill me-1">۱</span>
+                            {{ form.cinema.label }}
+                        </label>
+                        {{ form.cinema }}
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            ابتدا سینمای مورد نظر را انتخاب کنید تا سانس‌های آن نمایش داده شود.
+                        </div>
+                        {% for error in form.cinema.errors %}
+                            <div class="text-danger small mt-1">
+                                <i class="bi bi-exclamation-circle"></i> {{ error }}
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- ═══ مرحله ۲: انتخاب فیلم ═══ -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">
+                            <span class="badge bg-primary rounded-pill me-1">۲</span>
+                            {{ form.movie.label }}
+                        </label>
+                        {{ form.movie }}
+                        <!-- نمایش مدت زمان فیلم -->
+                        <div id="movieDurationInfo" class="form-text text-success fw-bold"
+                             style="display: none;">
+                            <i class="bi bi-clock me-1"></i>
+                            مدت زمان: <span id="movieDurationText"></span>
+                        </div>
+                        {% for error in form.movie.errors %}
+                            <div class="text-danger small mt-1">
+                                <i class="bi bi-exclamation-circle"></i> {{ error }}
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- ═══ مرحله ۳: انتخاب سانس ═══ -->
+                    <div class="mb-4" id="showtimeSection">
+                        <label class="form-label fw-bold">
+                            <span class="badge bg-primary rounded-pill me-1">۳</span>
+                            {{ form.showtime.label }}
+                        </label>
+                        {{ form.showtime }}
+                        <div id="showtimeLoading" class="form-text" style="display: none;">
+                            <span class="spinner-border spinner-border-sm me-1"></span>
+                            در حال بارگذاری سانس‌ها...
+                        </div>
+                        <div id="noShowtimeMsg" class="form-text text-warning" style="display: none;">
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+                            این سینما هیچ سانس فعالی ندارد.
+                        </div>
+                        <!-- نمایش بازه زمانی محاسبه شده -->
+                        <div id="timeRangeInfo" class="mt-2" style="display: none;">
+                            <div class="alert alert-info py-2 mb-0">
+                                <i class="bi bi-clock-history me-1"></i>
+                                <strong>بازه پخش:</strong>
+                                <span id="timeRangeText"></span>
+                            </div>
+                        </div>
+                        {% for error in form.showtime.errors %}
+                            <div class="text-danger small mt-1">
+                                <i class="bi bi-exclamation-circle"></i> {{ error }}
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- ═══ تاریخ شمسی ═══ -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="bi bi-calendar3 me-1"></i>
+                            {{ form.jalali_date.label }}
+                        </label>
+                        {{ form.jalali_date }}
+                        {% if form.jalali_date.help_text %}
+                            <div class="form-text">{{ form.jalali_date.help_text }}</div>
+                        {% endif %}
+                        {% for error in form.jalali_date.errors %}
+                            <div class="text-danger small mt-1">
+                                <i class="bi bi-exclamation-circle"></i> {{ error }}
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- ═══ قیمت و ظرفیت ═══ -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="bi bi-cash me-1"></i>
+                                {{ form.price.label }}
+                            </label>
+                            {{ form.price }}
+                            {% for error in form.price.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle"></i> {{ error }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">
+                                <i class="bi bi-people me-1"></i>
+                                {{ form.capacity.label }}
+                            </label>
+                            {{ form.capacity }}
+                            {% if form.capacity.help_text %}
+                                <div class="form-text">{{ form.capacity.help_text }}</div>
+                            {% endif %}
+                            <!-- نمایش ظرفیت سینما -->
+                            <div id="cinemaCapacityInfo" class="form-text text-info"
+                                 style="display: none;">
+                                <i class="bi bi-building me-1"></i>
+                                ظرفیت سینما: <span id="cinemaCapacityText"></span> نفر
+                            </div>
+                            {% for error in form.capacity.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle"></i> {{ error }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- ═══ فعال ═══ -->
+                    <div class="mb-3 form-check">
+                        {{ form.is_active }}
+                        <label class="form-check-label fw-bold">
+                            {{ form.is_active.label }}
+                        </label>
+                    </div>
+
+                    <!-- ═══ دکمه‌ها ═══ -->
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-lg"></i> {{ button_text }}
+                        </button>
+                        <a href="{% url 'admin_screening_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-lg"></i> انصراف
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!--              JavaScript — AJAX              -->
+<!-- ═══════════════════════════════════════════ -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const cinemaSelect = document.getElementById('id_cinema');
+    const movieSelect = document.getElementById('id_movie');
+    const showtimeSelect = document.getElementById('id_showtime');
+    const showtimeLoading = document.getElementById('showtimeLoading');
+    const noShowtimeMsg = document.getElementById('noShowtimeMsg');
+    const movieDurationInfo = document.getElementById('movieDurationInfo');
+    const movieDurationText = document.getElementById('movieDurationText');
+    const timeRangeInfo = document.getElementById('timeRangeInfo');
+    const timeRangeText = document.getElementById('timeRangeText');
+
+    // ذخیره اطلاعات برای محاسبه بازه زمانی
+    let currentMovieDuration = 0;  // دقیقه
+    let showtimesData = {};  // id -> time string
+
+    // ──── وقتی سینما تغییر کرد: سانس‌ها رو بارگذاری کن ────
+    cinemaSelect.addEventListener('change', function () {
+        const cinemaId = this.value;
+
+        // ریست سانس‌ها
+        showtimeSelect.innerHTML = '<option value="">--- سانس را انتخاب کنید ---</option>';
+        noShowtimeMsg.style.display = 'none';
+        timeRangeInfo.style.display = 'none';
+        showtimesData = {};
+
+        if (!cinemaId) {
+            showtimeSelect.innerHTML = '<option value="">--- ابتدا سینما را انتخاب کنید ---</option>';
+            return;
+        }
+
+        // نمایش لودینگ
+        showtimeLoading.style.display = 'block';
+
+        fetch(`/screenings/api/cinema/${cinemaId}/showtimes/`)
+            .then(response => response.json())
+            .then(data => {
+                showtimeLoading.style.display = 'none';
+
+                if (data.showtimes && data.showtimes.length > 0) {
+                    showtimeSelect.innerHTML = '<option value="">--- سانس را انتخاب کنید ---</option>';
+                    data.showtimes.forEach(function (st) {
+                        const option = document.createElement('option');
+                        option.value = st.id;
+                        option.textContent = st.display;
+                        showtimeSelect.appendChild(option);
+                        showtimesData[st.id] = st.time;  // ذخیره ساعت
+                    });
+                    noShowtimeMsg.style.display = 'none';
+                } else {
+                    showtimeSelect.innerHTML = '<option value="">--- سانسی وجود ندارد ---</option>';
+                    noShowtimeMsg.style.display = 'block';
+                }
+            })
+            .catch(error => {
+                showtimeLoading.style.display = 'none';
+                console.error('Error:', error);
+                showtimeSelect.innerHTML = '<option value="">--- خطا در بارگذاری ---</option>';
+            });
+    });
+
+    // ──── وقتی فیلم تغییر کرد: مدت زمان رو نشون بده ────
+    movieSelect.addEventListener('change', function () {
+        const movieId = this.value;
+        currentMovieDuration = 0;
+        movieDurationInfo.style.display = 'none';
+        timeRangeInfo.style.display = 'none';
+
+        if (!movieId) return;
+
+        fetch(`/screenings/api/movie/${movieId}/duration/`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.duration) {
+                    currentMovieDuration = data.duration;
+                    movieDurationText.textContent = data.duration_display;
+                    movieDurationInfo.style.display = 'block';
+                    updateTimeRange();
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+    });
+
+    // ──── وقتی سانس تغییر کرد: بازه زمانی رو محاسبه کن ────
+    showtimeSelect.addEventListener('change', function () {
+        updateTimeRange();
+    });
+
+    // ──── تابع محاسبه و نمایش بازه زمانی ────
+    function updateTimeRange() {
+        const showtimeId = showtimeSelect.value;
+
+        if (!showtimeId || !currentMovieDuration || !showtimesData[showtimeId]) {
+            timeRangeInfo.style.display = 'none';
+            return;
+        }
+
+        const startTimeStr = showtimesData[showtimeId]; // "HH:MM"
+        const parts = startTimeStr.split(':');
+        const startHour = parseInt(parts[0]);
+        const startMin = parseInt(parts[1]);
+
+        // محاسبه زمان پایان
+        let totalMinutes = startHour * 60 + startMin + currentMovieDuration;
+        const endHour = Math.floor(totalMinutes / 60) % 24;
+        const endMin = totalMinutes % 60;
+
+        const startFormatted = padZero(startHour) + ':' + padZero(startMin);
+        const endFormatted = padZero(endHour) + ':' + padZero(endMin);
+
+        timeRangeText.textContent = `از ${startFormatted} تا ${endFormatted} (${currentMovieDuration} دقیقه)`;
+        timeRangeInfo.style.display = 'block';
+    }
+
+    function padZero(num) {
+        return num < 10 ? '0' + num : num;
+    }
+
+    // ──── اگه ویرایش باشه، اطلاعات اولیه رو لود کن ────
+    {% if form.instance.pk %}
+        // فیلم انتخاب شده → مدت زمان رو بگیر
+        if (movieSelect.value) {
+            fetch(`/screenings/api/movie/${movieSelect.value}/duration/`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.duration) {
+                        currentMovieDuration = data.duration;
+                        movieDurationText.textContent = data.duration_display;
+                        movieDurationInfo.style.display = 'block';
+                    }
+                });
+        }
+
+        // سانس‌های سینما رو بگیر
+        if (cinemaSelect.value) {
+            fetch(`/screenings/api/cinema/${cinemaSelect.value}/showtimes/`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.showtimes) {
+                        data.showtimes.forEach(function (st) {
+                            showtimesData[st.id] = st.time;
+                        });
+                        // بعد از لود شدن سانس‌ها، بازه زمانی رو آپدیت کن
+                        updateTimeRange();
+                    }
+                });
+        }
+    {% endif %}
+});
+</script>
+{% endblock %}

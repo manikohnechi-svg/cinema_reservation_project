@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+
+{% block title %}فیلم‌ها{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h3 class="mb-4">
+        <i class="bi bi-camera-reels me-2"></i>
+        فیلم‌ها
+    </h3>
+
+    <!-- جستجو + فیلتر ژانر -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <form method="get" action="{% url 'customer_movie_list' %}">
+                <div class="row g-2 align-items-end">
+
+                    <!-- سرچ بار -->
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">
+                            <i class="bi bi-search me-1"></i>جستجوی عنوان
+                        </label>
+                        <input type="text" name="q" class="form-control"
+                               placeholder="جستجو بر اساس عنوان فیلم..."
+                               value="{{ search_query }}">
+                    </div>
+
+                    <!-- فیلتر ژانر -->
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted mb-1">
+                            <i class="bi bi-tag me-1"></i>ژانر
+                        </label>
+                        <select name="genre" class="form-select">
+                            <option value="">همه ژانرها</option>
+                            {% for genre in genres %}
+                                <option value="{{ genre.id }}"
+                                    {% if selected_genre == genre.id|stringformat:"d" %}
+                                        selected
+                                    {% endif %}>
+                                    {{ genre.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- دکمه‌ها -->
+                    <div class="col-md-3">
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary flex-grow-1" type="submit">
+                                <i class="bi bi-funnel me-1"></i>اعمال
+                            </button>
+                            {% if search_query or selected_genre %}
+                                <a href="{% url 'customer_movie_list' %}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-x-circle"></i>
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نمایش فیلترهای فعال -->
+    {% if search_query or selected_genre %}
+        <div class="alert alert-info d-flex align-items-center justify-content-between">
+            <div>
+                <i class="bi bi-funnel-fill me-1"></i>
+                {% if search_query %}
+                    جستجو: <strong>«{{ search_query }}»</strong>
+                {% endif %}
+                {% if search_query and selected_genre %}
+                    &nbsp;|&nbsp;
+                {% endif %}
+                {% if selected_genre %}
+                    {% for genre in genres %}
+                        {% if genre.id|stringformat:"d" == selected_genre %}
+                            ژانر: <span class="badge bg-primary">{{ genre.name }}</span>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+                &nbsp;&mdash;&nbsp;
+                <strong>{{ movies|length }}</strong> نتیجه
+            </div>
+            <a href="{% url 'customer_movie_list' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-circle me-1"></i>پاک کردن فیلترها
+            </a>
+        </div>
+    {% endif %}
+
+    <!-- کارت‌های فیلم -->
+    {% if movies %}
+        <div class="row g-4">
+            {% for movie in movies %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="bi bi-film me-1 text-primary"></i>
+                                {{ movie.title }}
+                            </h5>
+                            <div class="mb-2">
+                                {% if movie.genre %}
+                                    <span class="badge bg-info text-dark">{{ movie.genre.name }}</span>
+                                {% endif %}
+                                <span class="badge bg-secondary">
+                                    <i class="bi bi-clock me-1"></i>{{ movie.duration_display }}
+                                </span>
+                            </div>
+                            <p class="card-text text-muted">
+                                {{ movie.summary|truncatewords:20 }}
+                            </p>
+                            <ul class="list-unstyled small">
+                                <li>
+                                    <i class="bi bi-megaphone me-1"></i>
+                                    <strong>کارگردان:</strong> {{ movie.director }}
+                                </li>
+                                <li>
+                                    <i class="bi bi-people me-1"></i>
+                                    <strong>بازیگران:</strong> {{ movie.cast|truncatewords:5 }}
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <a href="{% url 'customer_movie_detail' movie.pk %}"
+                               class="btn btn-outline-primary btn-sm w-100">
+                                <i class="bi bi-eye me-1"></i>مشاهده جزئیات
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-warning text-center">
+            <i class="bi bi-inbox me-2" style="font-size: 2rem;"></i>
+            <p class="mt-2 mb-0">
+                {% if search_query or selected_genre %}
+                    فیلمی با فیلترهای انتخاب شده یافت نشد.
+                {% else %}
+                    هنوز فیلمی ثبت نشده است.
+                {% endif %}
+            </p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

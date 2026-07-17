@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}لیست سینماها{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <h2 class="mb-4">🎬 لیست سینماها</h2>
+
+    <!-- فرم جستجو -->
+    <form method="GET" action="{% url 'customer_cinema_list' %}" class="mb-4">
+        <div class="input-group">
+            <input type="text"
+                   name="q"
+                   class="form-control"
+                   placeholder="جستجوی نام سینما..."
+                   value="{{ query|default:'' }}">
+            <button type="submit" class="btn btn-primary">
+                🔍 جستجو
+            </button>
+            {% if query %}
+                <a href="{% url 'customer_cinema_list' %}" class="btn btn-outline-secondary">
+                    ✖ پاک کردن
+                </a>
+            {% endif %}
+        </div>
+    </form>
+
+    <!-- نتیجه جستجو -->
+    {% if query and cinemas %}
+        <div class="alert alert-info text-center">
+            <strong>{{ cinemas|length }}</strong> سینما برای جستجوی
+            <strong>« {{ query }} »</strong>
+            یافت شد
+        </div>
+    {% endif %}
+
+    <!-- لیست سینماها -->
+    {% if cinemas %}
+        <div class="row">
+            {% for cinema in cinemas %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">🏛 {{ cinema.name }}</h5>
+                            <p class="card-text">
+                                <strong>آدرس:</strong> {{ cinema.address|default:"نامشخص" }}<br>
+                                <strong>ظرفیت:</strong> {{ cinema.capacity }} نفر<br>
+                                <strong>شماره تماس:</strong> {{ cinema.phone|default:"ندارد" }}
+                            </p>
+
+                            <!-- ===== بخش سانس‌ها ===== -->
+                            {% with active_showtimes=cinema.active_showtimes %}
+                                {% if active_showtimes %}
+                                    <hr class="my-2">
+                                    <p class="mb-1"><strong>🕐 سانس‌ها:</strong></p>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        {% for st in active_showtimes %}
+                                            <span class="badge bg-info text-dark"
+                                                  style="font-size:.85rem;">
+                                                {% if st.label %}{{ st.label }} – {% endif %}{{ st.time|time:"H:i" }}
+                                            </span>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <hr class="my-2">
+                                    <p class="text-muted mb-0">
+                                        <small>⏳ سانسی تعریف نشده</small>
+                                    </p>
+                                {% endif %}
+                            {% endwith %}
+                            <!-- ===== پایان بخش سانس‌ها ===== -->
+
+                        </div>
+                        <div class="card-footer text-center">
+                            <a href="{% url 'customer_cinema_detail' cinema.pk %}"
+                               class="btn btn-sm btn-outline-primary">
+                                مشاهده جزئیات
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-warning text-center">
+            {% if query %}
+                هیچ سینمایی با نام «{{ query }}» یافت نشد.
+            {% else %}
+                هنوز سینمایی ثبت نشده است.
+            {% endif %}
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

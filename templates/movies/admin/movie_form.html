@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-camera-reels me-2"></i>
+                        {{ page_title }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+
+                        <!-- عنوان فیلم -->
+                        <div class="mb-3">
+                            <label for="id_title" class="form-label fw-bold">
+                                عنوان فیلم <span class="text-danger">*</span>
+                            </label>
+                            {{ form.title }}
+                            {% if form.title.errors %}
+                                {% for error in form.title.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+
+                        <!-- خلاصه داستان -->
+                        <div class="mb-3">
+                            <label for="id_summary" class="form-label fw-bold">
+                                خلاصه داستان <span class="text-danger">*</span>
+                            </label>
+                            {{ form.summary }}
+                            {% if form.summary.errors %}
+                                {% for error in form.summary.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+
+                        <!-- ژانر -->
+                        <div class="mb-3">
+                            <label for="id_genre" class="form-label fw-bold">
+                                ژانر
+                            </label>
+                            {{ form.genre }}
+                            {% if form.genre.errors %}
+                                {% for error in form.genre.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+
+                        <!-- کارگردان -->
+                        <div class="mb-3">
+                            <label for="id_director" class="form-label fw-bold">
+                                کارگردان <span class="text-danger">*</span>
+                            </label>
+                            {{ form.director }}
+                            {% if form.director.errors %}
+                                {% for error in form.director.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+
+                        <!-- بازیگران اصلی -->
+                        <div class="mb-3">
+                            <label for="id_cast" class="form-label fw-bold">
+                                بازیگران اصلی <span class="text-danger">*</span>
+                            </label>
+                            {{ form.cast }}
+                            <small class="form-text text-muted">
+                                نام بازیگران را با کاما (,) جدا کنید.
+                            </small>
+                            {% if form.cast.errors %}
+                                {% for error in form.cast.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+
+                        <!-- ═══════════════════════════════════ -->
+                        <!--          مدت زمان فیلم             -->
+                        <!-- ═══════════════════════════════════ -->
+                        <div class="mb-3">
+                            <label for="id_duration" class="form-label fw-bold">
+                                مدت زمان فیلم <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                {{ form.duration }}
+                                <span class="input-group-text">
+                                    <i class="bi bi-clock me-1"></i> دقیقه
+                                </span>
+                            </div>
+                            <small class="form-text text-muted">
+                                مدت زمان فیلم را بر حسب دقیقه وارد کنید. (مثلاً برای ۲ ساعت عدد ۱۲۰ را وارد کنید)
+                            </small>
+                            {% if form.duration.errors %}
+                                {% for error in form.duration.errors %}
+                                    <div class="text-danger small mt-1">{{ error }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+
+                        <!-- دکمه‌ها -->
+                        <div class="d-flex justify-content-between mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle me-1"></i>
+                                ثبت / ذخیره
+                            </button>
+                            <a href="{% url 'admin_movie_list' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-x-circle me-1"></i>
+                                انصراف
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block title %}مدیریت برنامه اکران{% endblock %}
+
+{% block content %}
+<!-- هدر -->
+<div class="page-header">
+    <h2><i class="bi bi-calendar-event"></i> مدیریت برنامه اکران</h2>
+    <a href="{% url 'admin_screening_create' %}" class="btn btn-success">
+        <i class="bi bi-plus-circle"></i> افزودن برنامه جدید
+    </a>
+</div>
+
+<!-- فیلترها -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-bold">جستجو</label>
+                <div class="search-box w-100" style="max-width: 100%;">
+                    <i class="bi bi-search search-icon"></i>
+                    <input type="text" name="search" class="form-control"
+                           placeholder="نام فیلم یا سینما..."
+                           value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold">سینما</label>
+                <select name="cinema" class="form-select">
+                    <option value="">همه سینماها</option>
+                    {% for cinema in cinemas %}
+                    <option value="{{ cinema.pk }}" {% if selected_cinema == cinema.pk|stringformat:"d" %}selected{% endif %}>
+                        {{ cinema.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold">تاریخ (شمسی)</label>
+                <input type="text" name="date" class="form-control" dir="ltr"
+                       placeholder="1404/12/15" value="{{ selected_date }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel"></i> فیلتر
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- جدول -->
+{% if screenings %}
+<div class="table-responsive">
+    <table class="table table-hover table-bordered bg-white shadow-sm" style="border-radius: 14px; overflow: hidden;">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>فیلم</th>
+                <th>سینما</th>
+                <th>تاریخ</th>
+                <th>روز هفته</th>
+                <th>ساعت</th>
+                <th>قیمت</th>
+                <th>ظرفیت</th>
+                <th>رزرو شده</th>
+                <th>باقی‌مانده</th>
+                <th>وضعیت</th>
+                <th>عملیات</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for screening in screenings %}
+            <tr {% if screening.is_past %}class="table-secondary"{% elif screening.is_full %}class="table-danger"{% endif %}>
+                <td>{{ forloop.counter }}</td>
+                <td><strong>{{ screening.movie.title }}</strong></td>
+                <td>{{ screening.cinema.name }}</td>
+                <td dir="ltr" class="text-center">{{ screening.jalali_date }}</td>
+                <td>{{ screening.jalali_weekday }}</td>
+                <td dir="ltr" class="text-center">{{ screening.start_time|time:"H:i" }}</td>
+                <td>{{ screening.price|floatformat:0 }} تومان</td>
+                <td class="text-center">{{ screening.total_capacity }}</td>
+                <td class="text-center">
+                    <span class="badge bg-info">{{ screening.reserved_seats }}</span>
+                </td>
+                <td class="text-center">
+                    {% if screening.is_full %}
+                        <span class="badge bg-danger">تکمیل</span>
+                    {% else %}
+                        <span class="badge bg-success">{{ screening.remaining_capacity }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if screening.is_past %}
+                        <span class="badge bg-secondary">گذشته</span>
+                    {% elif screening.is_active %}
+                        <span class="badge bg-success">فعال</span>
+                    {% else %}
+                        <span class="badge bg-warning">غیرفعال</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'admin_screening_edit' screening.pk %}" class="btn btn-warning btn-sm">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <a href="{% url 'admin_screening_delete' screening.pk %}" class="btn btn-danger btn-sm">
+                        <i class="bi bi-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-calendar-event"></i>
+    <p>هنوز برنامه اکرانی ثبت نشده است.</p>
+    <a href="{% url 'admin_screening_create' %}" class="btn btn-success mt-2">
+        <i class="bi bi-plus-circle"></i> اولین برنامه اکران را اضافه کنید
+    </a>
+</div>
+{% endif %}
+{% endblock %}

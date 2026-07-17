@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}تأیید حذف مشتری{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow border-danger">
+                <div class="card-header bg-danger text-white text-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        تأیید حذف مشتری
+                    </h5>
+                </div>
+                <div class="card-body text-center py-4">
+                    <p>آیا از حذف مشتری زیر اطمینان دارید؟</p>
+                    <h4 class="text-danger">
+                        {{ customer.get_full_name|default:"بدون نام" }}
+                    </h4>
+                    <p class="text-muted">
+                        شماره تماس: <span dir="ltr">{{ customer.phone_number }}</span>
+                    </p>
+                    <div class="alert alert-warning small">
+                        این عمل غیرقابل بازگشت است!
+                    </div>
+                    <div class="d-flex justify-content-center gap-3 mt-3">
+                        <a href="{% url 'customer_list' %}" class="btn btn-secondary">انصراف</a>
+                        <form method="post">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash me-1"></i>بله، حذف شود
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

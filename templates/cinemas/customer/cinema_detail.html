@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ cinema.name }}{% endblock %}
+
+{% block content %}
+
+<!-- اطلاعات سینما -->
+<div class="card shadow mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                {% if cinema.image %}
+                    <img src="{{ cinema.image.url }}" class="img-fluid rounded shadow" alt="{{ cinema.name }}">
+                {% else %}
+                    <div class="rounded d-flex align-items-center justify-content-center shadow"
+                         style="height: 250px; background: linear-gradient(135deg, #1a1a2e, #16213e);">
+                        <i class="bi bi-building text-white" style="font-size: 5rem;"></i>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="col-md-8">
+                <h2 class="fw-bold mb-3">{{ cinema.name }}</h2>
+                <p>
+                    <i class="bi bi-geo-alt text-danger"></i>
+                    <strong>شهر:</strong> {{ cinema.city }}
+                </p>
+                <p>
+                    <i class="bi bi-map"></i>
+                    <strong>آدرس:</strong> {{ cinema.address }}
+                </p>
+                {% if cinema.phone %}
+                <p>
+                    <i class="bi bi-telephone"></i>
+                    <strong>تلفن:</strong> {{ cinema.phone }}
+                </p>
+                {% endif %}
+                <div class="d-flex gap-3 mt-3">
+                    <span class="badge bg-success fs-6 p-2">
+                        <i class="bi bi-people"></i> ظرفیت: {{ cinema.capacity }} نفر
+                    </span>
+                    {% if cinema.is_active %}
+                        <span class="badge bg-info fs-6 p-2">
+                            <i class="bi bi-check-circle"></i> فعال
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════ -->
+<!--              سانس‌های فعال این سینما              -->
+<!-- ════════════════════════════════════════════════ -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-white">
+        <h5 class="mb-0 fw-bold">
+            <i class="bi bi-clock text-primary"></i> سانس‌های فعال
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if showtimes %}
+            <div class="d-flex flex-wrap gap-2">
+                {% for showtime in showtimes %}
+                    <span class="badge bg-primary fs-6 p-2 shadow-sm">
+                        <i class="bi bi-clock-fill"></i>
+                        {{ showtime.time|time:"H:i" }}
+                        {% if showtime.label %}
+                            <small class="opacity-75">({{ showtime.label }})</small>
+                        {% endif %}
+                    </span>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center text-muted py-3">
+                <i class="bi bi-clock-history" style="font-size: 2rem;"></i>
+                <p class="mt-2 mb-0">سانس فعالی برای این سینما ثبت نشده است.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- برنامه‌های اکران آینده این سینما -->
+<div class="page-header">
+    <h3><i class="bi bi-calendar-event"></i> برنامه‌های اکران</h3>
+</div>
+
+{% if cinema.screenings.exists %}
+<div class="row g-4">
+    {% for screening in cinema.screenings.all %}
+        {% if not screening.is_past and screening.is_active %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm" style="border-top: 4px solid #e94560;">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold">
+                        <i class="bi bi-film"></i> {{ screening.movie.title }}
+                    </h5>
+                    <p class="card-text">
+                        <i class="bi bi-calendar3"></i>
+                        <strong>تاریخ:</strong> {{ screening.jalali_date }}<br>
+                        <i class="bi bi-clock"></i>
+                        <strong>ساعت:</strong> {{ screening.start_time|time:"H:i" }}
+                        {% if screening.end_time %} تا {{ screening.end_time|time:"H:i" }}{% endif %}<br>
+                        <i class="bi bi-cash"></i>
+                        <strong>قیمت:</strong> {{ screening.price|floatformat:0 }} تومان<br>
+                        <i class="bi bi-people"></i>
+                        <strong>ظرفیت باقیمانده:</strong>
+                        {% if screening.is_full %}
+                            <span class="badge bg-danger">تکمیل</span>
+                        {% else %}
+                            <span class="badge bg-success">{{ screening.remaining_capacity }} نفر</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="card-footer text-center">
+                    {% if screening.is_full %}
+                        <button class="btn btn-secondary btn-sm" disabled>
+                            <i class="bi bi-x-circle"></i> ظرفیت تکمیل
+                        </button>
+                    {% elif screening.is_past %}
+                        <button class="btn btn-secondary btn-sm" disabled>
+                            <i class="bi bi-clock-history"></i> سانس گذشته
+                        </button>
+                    {% else %}
+                        <a href="{% url 'customer_screening_detail' screening.pk %}" class="btn btn-primary btn-sm">
+                            <i class="bi bi-ticket-perforated"></i> رزرو بلیط
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                <i class="bi bi-info-circle"></i> در حال حاضر برنامه اکرانی فعالی وجود ندارد.
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-calendar-x"></i>
+    <p>هنوز برنامه اکرانی برای این سینما ثبت نشده است.</p>
+</div>
+{% endif %}
+
+<!-- دکمه بازگشت -->
+<div class="text-end mt-4">
+    <a href="{% url 'customer_cinema_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-right"></i> بازگشت به لیست سینماها
+    </a>
+</div>
+{% endblock %}

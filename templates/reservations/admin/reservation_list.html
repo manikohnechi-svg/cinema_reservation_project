@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}مدیریت رزروها{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0">
+            <i class="bi bi-ticket-perforated me-2"></i> مدیریت رزروها
+        </h4>
+    </div>
+
+    <!-- فیلتر و جستجو -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">جستجو</label>
+                    <input type="text" name="search" class="form-control"
+                           placeholder="نام مشتری، شماره تماس یا نام فیلم..."
+                           value="{{ search_query }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">کد پیگیری</label>
+                    <input type="text" name="tracking" class="form-control"
+                           placeholder="مثلاً A7X2KP9B"
+                           value="{{ tracking_query }}" dir="ltr"
+                           style="letter-spacing: 2px; font-weight: bold;">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">وضعیت</label>
+                    <select name="status" class="form-select">
+                        <option value="">همه</option>
+                        <option value="confirmed" {% if status_filter == 'confirmed' %}selected{% endif %}>
+                            تأیید شده
+                        </option>
+                        <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>
+                            لغو شده
+                        </option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-fill">
+                        <i class="bi bi-search me-1"></i> فیلتر
+                    </button>
+                    <a href="{% url 'admin_reservation_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- جدول رزروها -->
+    {% if reservation_list %}
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>کد پیگیری</th>
+                            <th>مشتری</th>
+                            <th>فیلم</th>
+                            <th>سینما</th>
+                            <th>تاریخ</th>
+                            <th>ساعت</th>
+                            <th>تعداد</th>
+                            <th>مبلغ</th>
+                            <th>وضعیت</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in reservation_list %}
+                            {% with res=item.reservation %}
+                            <tr class="{% if res.status == 'cancelled' %}table-danger{% endif %}">
+                                <td>{{ res.pk }}</td>
+                                <td>
+                                    <span class="badge bg-info text-dark fw-bold"
+                                          style="font-size: 0.85rem; letter-spacing: 1.5px; font-family: monospace;">
+                                        {{ res.tracking_code }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {{ res.user.get_full_name|default:res.user.phone_number }}
+                                    <br>
+                                    <small class="text-muted">{{ res.user.phone_number }}</small>
+                                </td>
+                                <td>{{ res.screening.movie.title }}</td>
+                                <td>{{ res.screening.cinema.name }}</td>
+                                <td dir="ltr">{{ item.jalali_date }}</td>
+                                <td dir="ltr">{{ res.screening.start_time|time:"H:i" }}</td>
+                                <td>{{ res.seat_count }}</td>
+                                <td>{{ res.total_price|floatformat:0 }} تومان</td>
+                                <td>
+                                    {% if res.status == 'confirmed' %}
+                                        <span class="badge bg-success">تأیید شده</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">لغو شده</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endwith %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+            <p class="text-muted mt-3 fs-5">هیچ رزروی یافت نشد.</p>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

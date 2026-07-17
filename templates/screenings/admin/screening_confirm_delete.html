@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}حذف برنامه اکران{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        تأیید حذف برنامه اکران
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="bi bi-info-circle me-1"></i>
+                        آیا از حذف این برنامه اکران مطمئن هستید؟
+                    </div>
+
+                    <table class="table table-bordered">
+                        <tr>
+                            <th class="bg-light" style="width: 35%;">فیلم</th>
+                            <td>{{ screening.movie.title }}</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light">سینما</th>
+                            <td>{{ screening.cinema.name }}</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light">تاریخ</th>
+                            <td dir="ltr">{{ screening.date }}</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light">ساعت</th>
+                            <td dir="ltr">{{ screening.start_time|time:"H:i" }}</td>
+                        </tr>
+                    </table>
+
+                    {% if active_reservations_count > 0 %}
+                    <div class="alert alert-danger">
+                        <h6 class="alert-heading">
+                            <i class="bi bi-exclamation-octagon me-1"></i>
+                            هشدار مهم!
+                        </h6>
+                        <hr>
+                        <p class="mb-2">
+                            این برنامه اکران دارای <strong>{{ active_reservations_count }}</strong> رزرو فعال است.
+                        </p>
+                        <p class="mb-0">
+                            با حذف این برنامه، تمام رزروها <strong>لغو</strong> شده و مبلغ
+                            <strong>{{ total_refund_amount|floatformat:0 }}</strong> تومان
+                            به کیف پول مشتریان برگشت داده می‌شود.
+                        </p>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex gap-2">
+                        <form method="post" class="flex-grow-1">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger w-100">
+                                <i class="bi bi-trash me-1"></i>
+                                {% if active_reservations_count > 0 %}
+                                    بله، حذف کن و رزروها را لغو کن
+                                {% else %}
+                                    بله، حذف کن
+                                {% endif %}
+                            </button>
+                        </form>
+                        <a href="{% url 'admin_screening_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-lg me-1"></i> انصراف
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
