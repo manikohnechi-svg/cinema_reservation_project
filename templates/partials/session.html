@@ -1,0 +1,25 @@
+{% load humanize %}
+{# s: one screening. thumb: show the poster. show_day: include the date. place: lead with the cinema instead of the film #}
+<li class="session{% if not thumb %} session--nothumb{% endif %}{% if s.is_past %} session--past{% endif %}">
+    {% if thumb %}<div class="thumb">{% include 'partials/poster.html' with movie=s.movie decor=True %}</div>{% endif %}
+    <div class="session__time">{{ s.start_time|time:"H:i" }}<small>to {{ s.end_time|time:"H:i" }}</small></div>
+    <div class="session__what">
+        {% if place %}
+            <h3 dir="auto">{{ s.cinema.name }}</h3><p dir="auto">{{ s.cinema.city }}</p>
+        {% else %}
+            <h3 dir="auto">{{ s.movie.title }}</h3>
+            <p dir="auto">{% if show_day %}{{ s.date|date:"l j F" }}, {% endif %}{% if hide_cinema %}{{ s.movie.duration_display }}{% else %}{{ s.cinema.name }}, {{ s.cinema.city }}{% endif %}</p>
+        {% endif %}
+        <p class="session__price--in num">{{ s.price|intcomma }} Toman</p>
+    </div>
+    <div class="session__left">
+        {% if s.is_past %}<span class="muted">Already shown</span>
+        {% elif s.is_full %}<span class="bad">Sold out</span>
+        {% else %}
+            <span class="num">{{ s.remaining_capacity }} of {{ s.total_capacity }} seats left</span>
+            <div class="meter" aria-hidden="true"><i style="width:{{ s.availability_percentage }}%"></i></div>
+        {% endif %}
+    </div>
+    <div class="session__price num">{{ s.price|intcomma }} Toman</div>
+    {% if s.is_past or s.is_full %}<span></span>{% else %}<a class="btn btn--small" href="{% url 'customer_screening_detail' s.pk %}">Book<span class="sr"> {{ s.movie.title }}, {{ s.start_time|time:"H:i" }}</span></a>{% endif %}
+</li>

@@ -1,0 +1,10 @@
+{% if messages %}
+<div class="wrap notices">
+    {% for message in messages %}
+        <div class="notice notice--{{ message.tags }}" role="{% if 'danger' in message.tags %}alert{% else %}status{% endif %}">
+            <p dir="auto">{{ message }}</p>
+            <button type="button" aria-label="Dismiss">&times;</button>
+        </div>
+    {% endfor %}
+</div>
+{% endif %}

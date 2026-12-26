@@ -1,0 +1,1 @@
+{% if movie.poster %}<img src="{{ movie.poster.url }}" alt="{% if not decor %}Poster of {{ movie.title }}{% endif %}" loading="lazy">{% else %}{% include 'partials/cover.html' %}{% endif %}

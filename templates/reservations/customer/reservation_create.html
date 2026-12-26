@@ -1,126 +1,35 @@
 {% extends 'base.html' %}
-
-{% block title %}رزرو بلیط - {{ screening.movie.title }}{% endblock %}
-
+{% load humanize %}
+{% block title %}Choose seats for {{ screening.movie.title }}{% endblock %}
 {% block content %}
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-
-            <!-- اطلاعات سانس -->
-            <div class="card shadow-sm mb-4">
-                <div class="card-header text-white" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
-                    <h5 class="mb-0">
-                        <i class="bi bi-film me-2"></i>
-                        {{ screening.movie.title }}
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="d-flex align-items-center mb-2">
-                                <i class="bi bi-building text-primary me-2"></i>
-                                <span class="fw-bold ms-1">سینما:</span>
-                                <span class="me-1">{{ screening.cinema.name }}</span>
-                            </div>
-                            <div class="d-flex align-items-center mb-2">
-                                <i class="bi bi-calendar-event text-success me-2"></i>
-                                <span class="fw-bold ms-1">تاریخ:</span>
-                                <span class="me-1" dir="ltr">{{ jalali_date }}</span>
-                            </div>
-                            <div class="d-flex align-items-center mb-2">
-                                <i class="bi bi-clock text-info me-2"></i>
-                                <span class="fw-bold ms-1">ساعت:</span>
-                                <span class="me-1" dir="ltr">{{ screening.start_time|time:"H:i" }}{% if screening.end_time %} تا {{ screening.end_time|time:"H:i" }}{% endif %}</span>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="d-flex align-items-center mb-2">
-                                <i class="bi bi-cash-stack text-warning me-2"></i>
-                                <span class="fw-bold ms-1">قیمت هر بلیط:</span>
-                                <span class="me-1">{{ screening.price|floatformat:0 }} تومان</span>
-                            </div>
-                            <div class="d-flex align-items-center mb-2">
-                                <i class="bi bi-people text-danger me-2"></i>
-                                <span class="fw-bold ms-1">ظرفیت باقی‌مانده:</span>
-                                <span class="me-1">{{ screening.remaining_capacity }} صندلی</span>
-                            </div>
-                            <div class="d-flex align-items-center mb-2">
-                                <i class="bi bi-wallet2 text-success me-2"></i>
-                                <span class="fw-bold ms-1">موجودی کیف پول:</span>
-                                <span class="me-1 {% if wallet_balance == 0 %}text-danger{% else %}text-success{% endif %}">
-                                    {{ wallet_balance|floatformat:0 }} تومان
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- فرم رزرو -->
-            <div class="card shadow-sm">
-                <div class="card-header bg-success text-white">
-                    <h5 class="mb-0">
-                        <i class="bi bi-ticket-perforated me-2"></i>
-                        رزرو بلیط
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <form method="post" novalidate>
-                        {% csrf_token %}
-
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">{{ form.seat_count.label }}</label>
-                            {{ form.seat_count }}
-                            {% for error in form.seat_count.errors %}
-                                <div class="text-danger small mt-1">
-                                    <i class="bi bi-exclamation-circle"></i> {{ error }}
-                                </div>
-                            {% endfor %}
-                            <div class="form-text">
-                                حداکثر ۱۰ صندلی در هر رزرو | ظرفیت باقی‌مانده: {{ screening.remaining_capacity }} صندلی
-                            </div>
-                        </div>
-
-                        <!-- نمایش مبلغ (محاسبه با JavaScript) -->
-                        <div class="alert alert-info">
-                            <i class="bi bi-calculator me-1"></i>
-                            مبلغ قابل پرداخت:
-                            <strong id="totalPrice">{{ screening.price|floatformat:0 }}</strong> تومان
-                        </div>
-
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-success">
-                                <i class="bi bi-check-lg me-1"></i> ادامه و تأیید رزرو
-                            </button>
-                            <a href="{% url 'customer_screening_list' %}" class="btn btn-secondary">
-                                <i class="bi bi-x-lg me-1"></i> انصراف
-                            </a>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
+<a class="back" href="{% url 'customer_screening_detail' screening.pk %}">Back to the screening</a>
+<div class="head"><div><h1 dir="auto">{{ screening.movie.title }}</h1><p dir="auto">{{ screening.date|date:"l j F" }} at {{ screening.start_time|time:"H:i" }}, {{ screening.cinema.name }}</p></div></div>
+<form method="post" novalidate class="book" data-seats data-price="{{ screening.price }}" data-left="{{ screening.remaining_capacity }}" data-wallet="{{ wallet_balance|stringformat:'d' }}">
+    {% csrf_token %}
+    <div class="panel hallmap">
+        <div class="hallmap__screen" aria-hidden="true"></div>
+        <div class="hallmap__row" role="group" aria-label="How many seats">
+            {% for n in '0123456789' %}
+            <button class="seat" type="button" aria-label="{{ forloop.counter }} seat{{ forloop.counter|pluralize }}"><svg viewBox="0 0 54 60" aria-hidden="true"><path d="M10 34 V14 Q10 3 27 3 Q44 3 44 14 V34Z" fill="currentColor"/><path d="M3 30 Q3 24 8 24 Q12 24 12 30 V38 H42 V30 Q42 24 46 24 Q51 24 51 30 V50 Q51 54 47 54 H7 Q3 54 3 50Z" fill="currentColor" opacity=".78"/><path d="M11 54 v5 M43 54 v5" stroke="currentColor" stroke-width="4"/></svg></button>
+            {% endfor %}
         </div>
+        <label class="label" for="id_seat_count">How many seats?</label>
+        <div class="stepper">
+            <button class="btn btn--quiet btn--small" type="button" data-step="-1" aria-label="One seat fewer">−</button>
+            {{ form.seat_count }}
+            <button class="btn btn--quiet btn--small" type="button" data-step="1" aria-label="One seat more">+</button>
+        </div>
+        {% if form.seat_count.errors %}<div class="errors" id="id_seat_count_error">{% for error in form.seat_count.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+        <p class="help">Up to 10 per booking, {{ screening.remaining_capacity }} left in the hall. You pick a number of seats, not a numbered place.</p>
     </div>
-</div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-    // محاسبه لحظه‌ای مبلغ کل
-    const pricePerSeat = {{ screening.price }};
-    const seatInput = document.querySelector('#id_seat_count');
-    const totalDisplay = document.querySelector('#totalPrice');
-
-    if (seatInput && totalDisplay) {
-        seatInput.addEventListener('input', function() {
-            let count = parseInt(this.value) || 1;
-            if (count < 1) count = 1;
-            if (count > 10) count = 10;
-            const total = count * pricePerSeat;
-            totalDisplay.textContent = total.toLocaleString('fa-IR');
-        });
-    }
-</script>
+    <div class="panel">
+        <h2 style="margin-bottom:.75rem">Your booking</h2>
+        <div class="sum"><span>Ticket</span><span class="num">{{ screening.price|intcomma }} Toman</span></div>
+        <div class="sum"><span>Seats</span><span class="num" id="sumSeats">1</span></div>
+        <div class="sum"><span>In your wallet</span><span class="num">{{ wallet_balance|intcomma }} Toman</span></div>
+        <div class="sum sum--total" aria-live="polite"><span>Total</span><span class="num" id="sumTotal">{{ screening.price|intcomma }} Toman</span></div>
+        <p class="errors" id="sumShort" hidden>Your wallet does not cover this. <a href="{% url 'charge_amount' %}">Top up</a></p>
+        <div class="actions"><button type="submit" class="btn btn--wide">Review booking</button></div>
+    </div>
+</form>
 {% endblock %}

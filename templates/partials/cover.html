@@ -1,0 +1,11 @@
+{# drawn cover for a film with no poster yet #}
+<div class="cover cover--{{ movie.cover_style|default:0 }}" {% if decor %}aria-hidden="true"{% endif %}>
+    <svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path d="M100 214 L-60 110 V20 Z" fill="var(--c2)" opacity=".28"/>
+        <path d="M100 214 L-40 74 V46 Z" fill="var(--c2)" opacity=".35"/>
+        <path d="M0 270 Q50 254 100 268 T200 262 V300 H0Z" fill="#000" opacity=".28"/>
+        <g fill="var(--c2)"><rect x="96" y="200" width="66" height="40" rx="5"/><circle cx="110" cy="182" r="20"/><circle cx="150" cy="176" r="25"/><path d="M96 208 l-16 -8 v40 l16 -8z M112 240 h8 l-10 34 h-8z M140 240 h8 l12 34 h-8z"/></g>
+        <g fill="var(--c1)"><circle cx="110" cy="182" r="6"/><circle cx="150" cy="176" r="8"/></g>
+    </svg>
+    <span dir="auto">{{ movie.title }}</span>
+</div>

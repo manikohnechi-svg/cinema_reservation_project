@@ -77,10 +77,10 @@ class PasswordLoginView(View):
                 login(request, user)
                 if 'login_phone' in request.session:
                     del request.session['login_phone']
-                messages.success(request, f'خوش آمدید {user.get_full_name() or user.phone_number}!')
+                messages.success(request, f'Welcome back, {user.get_full_name() or user.phone_number}.')
                 return redirect_by_role(user)
             else:
-                messages.error(request, 'رمز عبور اشتباه است')
+                messages.error(request, 'That password is not right. Try again.')
 
         return render(request, self.template_name, {
             'form': form,
@@ -124,7 +124,7 @@ class RegisterView(View):
             if 'register_phone' in request.session:
                 del request.session['register_phone']
 
-            messages.success(request, 'ثبت‌نام با موفقیت انجام شد! خوش آمدید!')
+            messages.success(request, 'Your account is ready. Welcome to Velvet Hall.')
             return redirect('customer_home')
 
         return render(request, self.template_name, {
@@ -139,7 +139,7 @@ class LogoutView(View):
     """
     def get(self, request):
         logout(request)
-        messages.info(request, 'با موفقیت خارج شدید')
+        messages.info(request, 'You are logged out.')
         return redirect('start_page')
 
 
@@ -149,7 +149,17 @@ def customer_home(request):
     """صفحه اصلی مشتری"""
     if request.user.is_admin_user():
         return redirect('admin_dashboard')
-    return render(request, 'accounts/customer_home.html')
+    from django.utils import timezone
+    from movies.models import Movie
+    from screenings.models import Screening
+
+    screenings = Screening.objects.select_related('movie', 'cinema', 'showtime').filter(
+        is_active=True, date__gte=timezone.localdate()
+    )[:20]
+    return render(request, 'accounts/customer_home.html', {
+        'slides': Movie.for_slideshow(),
+        'upcoming': [s for s in screenings if not s.is_past][:5],
+    })
 
 
 # ============ صفحات ادمین ============
@@ -157,9 +167,26 @@ def customer_home(request):
 def admin_dashboard(request):
     """داشبورد ادمین"""
     if not request.user.is_admin_user():
-        messages.error(request, 'شما دسترسی به این بخش را ندارید')
+        messages.error(request, 'Only admins can open that page.')
         return redirect('customer_home')
-    return render(request, 'accounts/admin_dashboard.html')
+    from django.utils import timezone
+    from cinemas.models import Cinema
+    from movies.models import Movie
+    from reservations.models import Reservation
+    from screenings.models import Screening
+
+    screenings = Screening.objects.select_related('movie', 'cinema', 'showtime').filter(
+        is_active=True, date__gte=timezone.localdate()
+    )
+    upcoming = [s for s in screenings if not s.is_past]
+    return render(request, 'accounts/admin_dashboard.html', {
+        'movie_count': Movie.objects.filter(is_active=True).count(),
+        'cinema_count': Cinema.objects.filter(is_active=True).count(),
+        'screening_count': len(upcoming),
+        'reservation_count': Reservation.objects.filter(status=Reservation.Status.CONFIRMED).count(),
+        'customer_count': User.objects.filter(role=User.Role.CUSTOMER).count(),
+        'next_screenings': upcoming[:6],
+    })
 
 
 # ============ مدیریت مشتریان (ادمین) ============
@@ -168,7 +195,7 @@ def admin_dashboard(request):
 def customer_list(request):
     """لیست تمام مشتریان - فقط ادمین"""
     if not request.user.is_admin_user():
-        messages.error(request, 'شما دسترسی به این بخش را ندارید.')
+        messages.error(request, 'Only admins can open that page.')
         return redirect('customer_home')
 
     customers = User.objects.filter(role=User.Role.CUSTOMER).order_by('-date_joined')
@@ -181,19 +208,19 @@ def customer_list(request):
 def customer_delete(request, customer_id):
     """حذف مشتری - فقط ادمین و فقط با POST"""
     if not request.user.is_admin_user():
-        messages.error(request, 'شما دسترسی به این بخش را ندارید.')
+        messages.error(request, 'Only admins can open that page.')
         return redirect('customer_home')
 
     try:
         customer = User.objects.get(id=customer_id, role=User.Role.CUSTOMER)
     except User.DoesNotExist:
-        messages.error(request, 'مشتری مورد نظر یافت نشد.')
+        messages.error(request, 'That customer no longer exists.')
         return redirect('customer_list')
 
     if request.method == 'POST':
         customer_name = customer.get_full_name() or customer.phone_number
         customer.delete()
-        messages.success(request, f'مشتری «{customer_name}» با موفقیت حذف شد.')
+        messages.success(request, f'Customer “{customer_name}” deleted.')
         return redirect('customer_list')
 
     # اگر GET بود، صفحه تأیید حذف نمایش داده بشه
@@ -204,7 +231,7 @@ def customer_delete(request, customer_id):
 @login_required(login_url='start_page')
 def customer_transactions(request, customer_id):
     if not request.user.is_admin_user():
-        messages.error(request, 'شما دسترسی به این بخش را ندارید.')
+        messages.error(request, 'Only admins can open that page.')
         return redirect('customer_home')
 
     customer = get_object_or_404(

@@ -1,124 +1,43 @@
 {% extends 'base.html' %}
-
-{% block title %}مدیریت برنامه اکران{% endblock %}
-
+{% load humanize %}
+{% block title %}Screenings{% endblock %}
 {% block content %}
-<!-- هدر -->
-<div class="page-header">
-    <h2><i class="bi bi-calendar-event"></i> مدیریت برنامه اکران</h2>
-    <a href="{% url 'admin_screening_create' %}" class="btn btn-success">
-        <i class="bi bi-plus-circle"></i> افزودن برنامه جدید
-    </a>
-</div>
-
-<!-- فیلترها -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="GET" class="row g-3 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label fw-bold">جستجو</label>
-                <div class="search-box w-100" style="max-width: 100%;">
-                    <i class="bi bi-search search-icon"></i>
-                    <input type="text" name="search" class="form-control"
-                           placeholder="نام فیلم یا سینما..."
-                           value="{{ search }}">
-                </div>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label fw-bold">سینما</label>
-                <select name="cinema" class="form-select">
-                    <option value="">همه سینماها</option>
-                    {% for cinema in cinemas %}
-                    <option value="{{ cinema.pk }}" {% if selected_cinema == cinema.pk|stringformat:"d" %}selected{% endif %}>
-                        {{ cinema.name }}
-                    </option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label fw-bold">تاریخ (شمسی)</label>
-                <input type="text" name="date" class="form-control" dir="ltr"
-                       placeholder="1404/12/15" value="{{ selected_date }}">
-            </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-funnel"></i> فیلتر
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- جدول -->
+<div class="head"><div><h1>Screenings</h1><p>{{ screenings|length }} screening{{ screenings|length|pluralize }}</p></div><a class="btn" href="{% url 'admin_screening_create' %}">Add a screening</a></div>
+<form method="get" class="filters" role="search">
+    <div class="field field--big"><label for="search">Film or cinema</label><input id="search" type="search" name="search" class="form-control" value="{{ search }}"></div>
+    <div class="field"><label for="cinema">Cinema</label>
+        <select id="cinema" name="cinema" class="form-select"><option value="">All cinemas</option>
+        {% for cinema in cinemas %}<option value="{{ cinema.pk }}" {% if selected_cinema == cinema.pk|stringformat:"d" %}selected{% endif %}>{{ cinema.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="date">Date</label><input id="date" type="date" name="date" class="form-control" value="{{ selected_date }}"></div>
+    <button type="submit" class="btn btn--quiet">Filter</button>
+    {% if search or selected_cinema or selected_date %}<a class="btn btn--quiet" href="{% url 'admin_screening_list' %}">Clear</a>{% endif %}
+</form>
 {% if screenings %}
-<div class="table-responsive">
-    <table class="table table-hover table-bordered bg-white shadow-sm" style="border-radius: 14px; overflow: hidden;">
-        <thead>
-            <tr>
-                <th>#</th>
-                <th>فیلم</th>
-                <th>سینما</th>
-                <th>تاریخ</th>
-                <th>روز هفته</th>
-                <th>ساعت</th>
-                <th>قیمت</th>
-                <th>ظرفیت</th>
-                <th>رزرو شده</th>
-                <th>باقی‌مانده</th>
-                <th>وضعیت</th>
-                <th>عملیات</th>
-            </tr>
-        </thead>
+<div class="scroll" tabindex="0" role="region" aria-label="Screenings">
+    <table class="ledger">
+        <thead><tr><th>Film</th><th>Cinema</th><th>Date</th><th>Time</th><th class="r">Ticket</th><th class="r">Booked</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead>
         <tbody>
-            {% for screening in screenings %}
-            <tr {% if screening.is_past %}class="table-secondary"{% elif screening.is_full %}class="table-danger"{% endif %}>
-                <td>{{ forloop.counter }}</td>
-                <td><strong>{{ screening.movie.title }}</strong></td>
-                <td>{{ screening.cinema.name }}</td>
-                <td dir="ltr" class="text-center">{{ screening.jalali_date }}</td>
-                <td>{{ screening.jalali_weekday }}</td>
-                <td dir="ltr" class="text-center">{{ screening.start_time|time:"H:i" }}</td>
-                <td>{{ screening.price|floatformat:0 }} تومان</td>
-                <td class="text-center">{{ screening.total_capacity }}</td>
-                <td class="text-center">
-                    <span class="badge bg-info">{{ screening.reserved_seats }}</span>
-                </td>
-                <td class="text-center">
-                    {% if screening.is_full %}
-                        <span class="badge bg-danger">تکمیل</span>
-                    {% else %}
-                        <span class="badge bg-success">{{ screening.remaining_capacity }}</span>
-                    {% endif %}
-                </td>
-                <td>
-                    {% if screening.is_past %}
-                        <span class="badge bg-secondary">گذشته</span>
-                    {% elif screening.is_active %}
-                        <span class="badge bg-success">فعال</span>
-                    {% else %}
-                        <span class="badge bg-warning">غیرفعال</span>
-                    {% endif %}
-                </td>
-                <td>
-                    <a href="{% url 'admin_screening_edit' screening.pk %}" class="btn btn-warning btn-sm">
-                        <i class="bi bi-pencil"></i>
-                    </a>
-                    <a href="{% url 'admin_screening_delete' screening.pk %}" class="btn btn-danger btn-sm">
-                        <i class="bi bi-trash"></i>
-                    </a>
-                </td>
+        {% for s in screenings %}
+            <tr{% if s.is_past or not s.is_active %} class="is-dim"{% endif %}>
+                <td><div class="who"><div class="thumb">{% include 'partials/poster.html' with movie=s.movie decor=True %}</div><span dir="auto">{{ s.movie.title }}</span></div></td>
+                <td dir="auto">{{ s.cinema.name }}</td>
+                <td class="num">{{ s.date|date:"D j M Y" }}</td>
+                <td class="num">{{ s.start_time|time:"H:i" }}</td>
+                <td class="r num">{{ s.price|intcomma }} Toman</td>
+                <td class="r num">{{ s.reserved_seats }} of {{ s.total_capacity }}</td>
+                <td>{% if s.is_past %}<span class="tag">Shown</span>{% elif not s.is_active %}<span class="tag">Inactive</span>{% elif s.is_full %}<span class="tag tag--bad">Sold out</span>{% else %}<span class="tag tag--good">On sale</span>{% endif %}</td>
+                <td><div class="do">
+                    <a class="btn btn--quiet btn--small" href="{% url 'admin_screening_edit' s.pk %}">Edit</a>
+                    <a class="btn btn--danger btn--small" href="{% url 'admin_screening_delete' s.pk %}">Delete</a>
+                </div></td>
             </tr>
-            {% endfor %}
+        {% endfor %}
         </tbody>
     </table>
 </div>
+{% elif search or selected_cinema or selected_date %}
+<div class="empty"><h2>No screening matches</h2><p>Change the filters, or clear them to see every screening.</p></div>
 {% else %}
-<div class="empty-state">
-    <i class="bi bi-calendar-event"></i>
-    <p>هنوز برنامه اکرانی ثبت نشده است.</p>
-    <a href="{% url 'admin_screening_create' %}" class="btn btn-success mt-2">
-        <i class="bi bi-plus-circle"></i> اولین برنامه اکران را اضافه کنید
-    </a>
-</div>
+<div class="empty"><h2>No screenings yet</h2><p>Pick a cinema, a film and a time slot to put the first one on sale.</p><a class="btn" href="{% url 'admin_screening_create' %}">Add a screening</a></div>
 {% endif %}
 {% endblock %}

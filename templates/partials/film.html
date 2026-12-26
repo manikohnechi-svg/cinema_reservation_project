@@ -1,0 +1,6 @@
+<a class="film" href="{% url 'customer_movie_detail' movie.pk %}">
+    <div class="film__poster">{% include 'partials/poster.html' with decor=True %}</div>
+    <h3 dir="auto">{{ movie.title }}</h3>
+    <p>{% if movie.genre %}{{ movie.genre.name }}, {% endif %}{{ movie.duration_display }}</p>
+    <p dir="auto">{{ movie.director }}</p>
+</a>

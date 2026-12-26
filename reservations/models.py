@@ -20,15 +20,15 @@ class Reservation(models.Model):
     """مدل رزرو بلیط سینما"""
 
     class Status(models.TextChoices):
-        CONFIRMED = 'confirmed', 'تأیید شده'
-        CANCELLED = 'cancelled', 'لغو شده توسط مشتری'
-        CANCELLED_BY_ADMIN = 'cancelled_admin', 'لغو شده توسط سینما'   # ← اضافه شد
+        CONFIRMED = 'confirmed', 'Confirmed'
+        CANCELLED = 'cancelled', 'Cancelled by customer'
+        CANCELLED_BY_ADMIN = 'cancelled_admin', 'Cancelled by cinema'   # ← اضافه شد
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='reservations',
-        verbose_name='کاربر'
+        verbose_name='Customer'
     )
     screening = models.ForeignKey(
         Screening,
@@ -36,76 +36,76 @@ class Reservation(models.Model):
         null=True,
         blank=True,
         related_name='reservations',
-        verbose_name='برنامه اکران'
+        verbose_name='Screening'
     )
 
     # ─── فیلدهای اسنپ‌شات ───
     snapshot_movie_title = models.CharField(
         max_length=255, blank=True, default='',
-        verbose_name='نام فیلم (ذخیره شده)'
+        verbose_name='Film (saved copy)'
     )
     snapshot_cinema_name = models.CharField(
         max_length=255, blank=True, default='',
-        verbose_name='نام سینما (ذخیره شده)'
+        verbose_name='Cinema (saved copy)'
     )
     snapshot_date = models.DateField(
         null=True, blank=True,
-        verbose_name='تاریخ نمایش (ذخیره شده)'
+        verbose_name='Show date (saved copy)'
     )
     snapshot_start_time = models.TimeField(
         null=True, blank=True,
-        verbose_name='ساعت شروع (ذخیره شده)'
+        verbose_name='Start time (saved copy)'
     )
 
     seat_count = models.PositiveIntegerField(
         default=1,
-        verbose_name='تعداد صندلی'
+        verbose_name='Seats'
     )
     total_price = models.PositiveIntegerField(
         default=0,
-        verbose_name='مبلغ کل (تومان)'
+        verbose_name='Total (Toman)'
     )
     status = models.CharField(
         max_length=20,               # ← از 10 به 20 تغییر کرد (cancelled_admin = 15 کاراکتر)
         choices=Status.choices,
         default=Status.CONFIRMED,
-        verbose_name='وضعیت'
+        verbose_name='Status'
     )
     tracking_code = models.CharField(
         max_length=8,
         unique=True,
         editable=False,
-        verbose_name='کد پیگیری'
+        verbose_name='Tracking code'
     )
 
     created_at = models.DateTimeField(
         auto_now_add=True,
-        verbose_name='تاریخ رزرو'
+        verbose_name='Booked'
     )
     updated_at = models.DateTimeField(
         auto_now=True,
-        verbose_name='آخرین بروزرسانی'
+        verbose_name='Updated'
     )
     cancelled_at = models.DateTimeField(
         null=True,
         blank=True,
-        verbose_name='تاریخ لغو'
+        verbose_name='Cancelled'
     )
     cancel_reason = models.CharField(
         max_length=100,
         blank=True,
         default='',
-        verbose_name='دلیل لغو'
+        verbose_name='Reason for cancelling'
     )
 
     class Meta:
-        verbose_name = 'رزرو'
-        verbose_name_plural = 'رزروها'
+        verbose_name = 'Booking'
+        verbose_name_plural = 'Bookings'
         ordering = ['-created_at']
 
     def __str__(self):
         movie = self.snapshot_movie_title or (self.screening.movie.title if self.screening else '---')
-        return f"رزرو #{self.pk} ({self.tracking_code}) - {self.user} - {movie}"
+        return f"Booking #{self.pk} ({self.tracking_code}) - {self.user} - {movie}"
 
     # ─── پراپرتی‌های امن ───
     @property
@@ -136,21 +136,20 @@ class Reservation(models.Model):
         super().clean()
         if not self.pk:
             if not self.screening:
-                raise ValidationError('برنامه اکران انتخاب نشده است.')
+                raise ValidationError('Choose a screening.')
             if not self.screening.is_active:
-                raise ValidationError('این برنامه اکران غیرفعال است.')
+                raise ValidationError('This screening is not on sale.')
             if self.screening.is_past:
-                raise ValidationError('امکان رزرو برای سانس‌های گذشته وجود ندارد.')
+                raise ValidationError('This screening has already started.')
             if self.seat_count > self.screening.remaining_capacity:
                 raise ValidationError(
-                    f'ظرفیت کافی نیست. فقط {self.screening.remaining_capacity} صندلی باقی مانده.'
+                    f'Not enough seats. Seats left: {self.screening.remaining_capacity}.'
                 )
             total = self.seat_count * self.screening.price
             if self.user.wallet_balance < total:
                 raise ValidationError(
-                    f'موجودی کیف پول کافی نیست. '
-                    f'مبلغ مورد نیاز: {total:,} تومان | '
-                    f'موجودی شما: {self.user.wallet_balance:,} تومان'
+                    f'Your wallet is short. This booking costs {total:,} Toman '
+                    f'and you have {self.user.wallet_balance:,} Toman.'
                 )
 
     def save(self, *args, **kwargs):
@@ -172,13 +171,14 @@ class Reservation(models.Model):
         self.screening.reserved_seats += self.seat_count
         self.screening.save(update_fields=['reserved_seats'])
 
-    def cancel_reservation(self, reason='لغو توسط مشتری'):
+    def cancel_reservation(self, reason='Cancelled by the customer'):
         """لغو رزرو توسط مشتری — برگشت پول + آزاد شدن صندلی"""
         from django.utils import timezone as tz
 
         if self.status != self.Status.CONFIRMED:
-            raise ValidationError('این رزرو قبلاً لغو شده است.')
+            raise ValidationError('This booking is already cancelled.')
 
+        self.user.refresh_from_db(fields=['wallet_balance'])  # موجودی تازه؛ شاید رزرو دیگری همین الان برگشته باشد
         self.user.wallet_balance += self.total_price
         self.user.save(update_fields=['wallet_balance'])
 
@@ -193,13 +193,14 @@ class Reservation(models.Model):
         self.cancel_reason = reason
         self.save(update_fields=['status', 'cancelled_at', 'cancel_reason', 'updated_at'])
 
-    def cancel_by_admin(self, reason='لغو توسط سینما'):
+    def cancel_by_admin(self, reason='Cancelled by the cinema'):
         """لغو رزرو توسط ادمین — برگشت پول + آرشیو اطلاعات"""
         from django.utils import timezone as tz
 
         if self.status != self.Status.CONFIRMED:
             return False
 
+        self.user.refresh_from_db(fields=['wallet_balance'])  # موجودی تازه؛ شاید رزرو دیگری همین الان برگشته باشد
         self.user.wallet_balance += self.total_price
         self.user.save(update_fields=['wallet_balance'])
 

@@ -1,131 +1,29 @@
 {% extends 'base.html' %}
-
-{% block title %}{{ screening.movie.title }} - جزئیات سانس{% endblock %}
-
+{% load humanize %}
+{% block title %}{{ screening.movie.title }}{% endblock %}
 {% block content %}
-<div class="row g-4">
-    <!-- اطلاعات فیلم -->
-    <div class="col-md-4">
-        {% if screening.movie.poster %}
-            <img src="{{ screening.movie.poster.url }}" class="img-fluid rounded shadow" alt="{{ screening.movie.title }}">
-        {% else %}
-            <div class="rounded d-flex align-items-center justify-content-center shadow" style="height: 400px; background: linear-gradient(135deg, #e94560, #0f3460);">
-                <i class="bi bi-film text-white" style="font-size: 5rem;"></i>
-            </div>
-        {% endif %}
+<article class="feature">
+    <div class="feature__glow" aria-hidden="true">{% if screening.movie.backdrop %}<img src="{{ screening.movie.backdrop.url }}" alt="">{% elif screening.movie.poster %}<img src="{{ screening.movie.poster.url }}" alt="">{% endif %}</div>
+    <div class="film__poster">{% include 'partials/poster.html' with movie=screening.movie %}</div>
+    <div>
+        <h1 dir="auto">{{ screening.movie.title }}</h1>
+        <p class="lede" dir="auto">{{ screening.movie.summary }}</p>
+        <dl class="facts">
+            <dt>Date</dt><dd>{{ screening.date|date:"l j F Y" }}</dd>
+            <dt>Time</dt><dd class="num">{{ screening.start_time|time:"H:i" }} to {{ screening.end_time|time:"H:i" }}</dd>
+            <dt>Cinema</dt><dd dir="auto">{{ screening.cinema.name }}, {{ screening.cinema.city }}</dd>
+            <dt>Ticket</dt><dd class="num">{{ screening.price|intcomma }} Toman</dd>
+            <dt>Seats left</dt><dd class="num">{{ screening.remaining_capacity }} of {{ screening.total_capacity }}<div class="meter" style="max-width:220px" aria-hidden="true"><i style="width:{{ screening.availability_percentage }}%"></i></div></dd>
+            {% if user.role == 'customer' %}<dt>Your wallet</dt><dd class="num">{{ user.wallet_balance|intcomma }} Toman</dd>{% endif %}
+        </dl>
+        <div class="actions">
+            {% if screening.is_past %}<span class="btn btn--off">Already shown</span>
+            {% elif screening.is_full %}<span class="btn btn--off">Sold out</span>
+            {% else %}<a class="btn" href="{% url 'reservation_create' screening.pk %}">Choose seats</a>{% endif %}
+            {% if user.role == 'customer' and user.wallet_balance < screening.price and not screening.is_past and not screening.is_full %}<a class="btn btn--quiet" href="{% url 'charge_amount' %}">Top up wallet</a>{% endif %}
+            <a class="btn btn--quiet" href="{% url 'customer_screening_list' %}">All showtimes</a>
+        </div>
+        {% if user.role == 'customer' and user.wallet_balance < screening.price %}<p class="help">Your wallet does not cover one ticket yet.</p>{% endif %}
     </div>
-
-    <!-- اطلاعات سانس -->
-    <div class="col-md-8">
-        <h2 class="fw-bold mb-3">{{ screening.movie.title }}</h2>
-
-        {% if screening.movie.summary %}
-        <p class="text-muted mb-4">{{ screening.movie.summary }}</p>
-        {% endif %}
-
-        <div class="card shadow mb-4">
-            <div class="card-header text-white" style="background: linear-gradient(135deg, #1a1a2e, #16213e);">
-                <h5 class="mb-0"><i class="bi bi-info-circle"></i> اطلاعات سانس</h5>
-            </div>
-            <div class="card-body">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <p>
-                            <i class="bi bi-building text-primary fs-5"></i>
-                            <strong>سینما:</strong> {{ screening.cinema.name }}
-                        </p>
-                    </div>
-                    <div class="col-md-6">
-                        <p>
-                            <i class="bi bi-geo-alt text-danger fs-5"></i>
-                            <strong>شهر:</strong> {{ screening.cinema.city }}
-                        </p>
-                    </div>
-                    <div class="col-md-6">
-                        <p>
-                            <i class="bi bi-calendar text-success fs-5"></i>
-                            <strong>تاریخ:</strong>
-                            <span dir="ltr">{{ screening.jalali_date }}</span>
-                            ({{ screening.jalali_weekday }})
-                        </p>
-                    </div>
-                    <div class="col-md-6">
-                        <p>
-                            <i class="bi bi-clock text-warning fs-5"></i>
-                            <strong>ساعت:</strong>
-                            <span dir="ltr">{{ screening.start_time|time:"H:i" }}</span>
-                            {% if screening.end_time %}
-                                تا <span dir="ltr">{{ screening.end_time|time:"H:i" }}</span>
-                            {% endif %}
-                        </p>
-                    </div>
-                    <div class="col-md-6">
-                        <p>
-                            <i class="bi bi-cash text-success fs-5"></i>
-                            <strong>قیمت بلیط:</strong>
-                            {{ screening.price|floatformat:0 }} تومان
-                        </p>
-                    </div>
-                    <div class="col-md-6">
-                        <p>
-                            <i class="bi bi-people text-info fs-5"></i>
-                            <strong>ظرفیت باقی‌مانده:</strong>
-                            <span class="badge {% if screening.remaining_capacity > 10 %}bg-success{% elif screening.remaining_capacity > 0 %}bg-warning{% else %}bg-danger{% endif %} fs-6">
-                                {{ screening.remaining_capacity }} نفر
-                            </span>
-                        </p>
-                    </div>
-                </div>
-
-                <!-- نوار ظرفیت -->
-                <div class="mt-3">
-                    <div class="d-flex justify-content-between mb-1">
-                        <small>میزان پر شدن:</small>
-                        <small>{{ screening.availability_percentage }}%</small>
-                    </div>
-                    <div class="progress" style="height: 12px;">
-                        <div class="progress-bar {% if screening.availability_percentage > 80 %}bg-danger{% elif screening.availability_percentage > 50 %}bg-warning{% else %}bg-success{% endif %}"
-                             style="width: {{ screening.availability_percentage }}%"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- دکمه‌های اقدام -->
-        <div class="d-flex gap-3 flex-wrap">
-            {% if screening.is_past %}
-                <button class="btn btn-secondary btn-lg" disabled>
-                    <i class="bi bi-clock-history"></i> این سانس گذشته است
-                </button>
-            {% elif screening.is_full %}
-                <button class="btn btn-danger btn-lg" disabled>
-                    <i class="bi bi-x-circle"></i> ظرفیت تکمیل شده
-                </button>
-            {% else %}
-                <!-- ✅ دکمه رزرو فعال -->
-                <a href="{% url 'reservation_create' screening.pk %}" class="btn btn-success btn-lg">
-                    <i class="bi bi-ticket-perforated"></i> رزرو بلیط
-                </a>
-            {% endif %}
-
-            <a href="{% url 'customer_screening_list' %}" class="btn btn-outline-secondary btn-lg">
-                <i class="bi bi-arrow-right"></i> بازگشت
-            </a>
-        </div>
-
-        <!-- نمایش موجودی کیف پول -->
-        <div class="alert alert-info mt-4">
-            <i class="bi bi-wallet2"></i>
-            <strong>موجودی کیف پول شما:</strong>
-            {{ request.user.wallet_balance|floatformat:0 }} تومان
-            {% if request.user.wallet_balance < screening.price %}
-                <br>
-                <small class="text-danger">
-                    <i class="bi bi-exclamation-triangle"></i>
-                    موجودی شما برای خرید حداقل یک بلیط کافی نیست.
-                </small>
-            {% endif %}
-        </div>
-    </div>
-</div>
+</article>
 {% endblock %}

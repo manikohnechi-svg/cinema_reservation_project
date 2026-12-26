@@ -3,7 +3,6 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .models import Transaction
 from .forms import ChargeAmountForm, PaymentGatewayForm
-import jdatetime
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -14,23 +13,15 @@ import jdatetime
 def wallet_dashboard(request):
     """صفحه اصلی کیف پول — موجودی + تاریخچه تراکنش‌ها"""
     if request.user.role != 'customer':
-        messages.error(request, 'فقط مشتریان به کیف پول دسترسی دارند.')
+        messages.error(request, 'Only customers have a wallet.')
         return redirect('admin_dashboard')
 
     transactions = Transaction.objects.filter(user=request.user).order_by('-created_at')[:20]#neshon dadn trakonesh ha be karbar
 
     transaction_list = []
     for tx in transactions:
-        try:
-            jalali = jdatetime.datetime.fromgregorian(
-                datetime=tx.created_at
-            ).strftime('%Y/%m/%d — %H:%M')#neshon dadn tarikh saat tarakonesh be moshtari
-        except Exception:
-            jalali = str(tx.created_at)
-
         transaction_list.append({
             'tx': tx,
-            'jalali': jalali,
             'is_income': tx.transaction_type in (#age noe tarakonesh har kodom az in zir bood daramad hesab mishe
                 Transaction.Type.CHARGE,
                 Transaction.Type.REFUND_CUSTOMER,
@@ -53,7 +44,7 @@ def wallet_dashboard(request):
 def charge_amount(request):
     """مرحله ۱: وارد کردن مبلغ شارژ"""
     if request.user.role != 'customer':
-        messages.error(request, 'فقط مشتریان می‌توانند کیف پول را شارژ کنند.')
+        messages.error(request, 'Only customers can top up a wallet.')
         return redirect('admin_dashboard')
 
     if request.method == 'POST':
@@ -68,6 +59,7 @@ def charge_amount(request):
     context = {
         'form': form,
         'wallet_balance': request.user.wallet_balance,
+        'quick_amounts': [50000, 100000, 200000, 500000],
     }
     return render(request, 'wallet/charge_amount.html', context)
 
@@ -80,12 +72,12 @@ def charge_amount(request):
 def payment_gateway(request):
     """مرحله ۲: درگاه پرداخت بانکی (شبیه‌سازی شده)"""
     if request.user.role != 'customer':
-        messages.error(request, 'دسترسی غیرمجاز.')
+        messages.error(request, 'Only customers can open that page.')
         return redirect('admin_dashboard')
 
     amount = request.session.get('charge_amount')
     if not amount:
-        messages.error(request, 'لطفاً ابتدا مبلغ شارژ را وارد کنید.')
+        messages.error(request, 'Enter an amount first.')
         return redirect('charge_amount')
 
     if request.method == 'POST':
@@ -104,8 +96,8 @@ def payment_gateway(request):
 
             messages.success(
                 request,
-                f'کیف پول شما با موفقیت به مبلغ {amount:,} تومان شارژ شد. '
-                f'موجودی فعلی: {user.wallet_balance:,} تومان'
+                f'{amount:,} Toman added. '
+                f'Your balance is {user.wallet_balance:,} Toman.'
             )
             return redirect('wallet_dashboard')
     else:
@@ -127,5 +119,5 @@ def payment_cancel(request):
     """انصراف از پرداخت — برگشت به داشبورد کیف پول"""
     if 'charge_amount' in request.session:
         del request.session['charge_amount']
-    messages.info(request, 'پرداخت لغو شد.')
+    messages.info(request, 'Payment cancelled. Nothing was charged.')
     return redirect('wallet_dashboard')

@@ -1,96 +1,32 @@
 {% extends 'base.html' %}
-
-{% block title %}لیست سینماها{% endblock %}
-
+{% block title %}Cinemas{% endblock %}
 {% block content %}
-<div class="container mt-4">
-
-    <h2 class="mb-4">🎬 لیست سینماها</h2>
-
-    <!-- فرم جستجو -->
-    <form method="GET" action="{% url 'customer_cinema_list' %}" class="mb-4">
-        <div class="input-group">
-            <input type="text"
-                   name="q"
-                   class="form-control"
-                   placeholder="جستجوی نام سینما..."
-                   value="{{ query|default:'' }}">
-            <button type="submit" class="btn btn-primary">
-                🔍 جستجو
-            </button>
-            {% if query %}
-                <a href="{% url 'customer_cinema_list' %}" class="btn btn-outline-secondary">
-                    ✖ پاک کردن
-                </a>
-            {% endif %}
-        </div>
+<div class="head">
+    <h1>Cinemas</h1>
+    <form method="get" class="filters" style="margin:0" role="search">
+        <div class="field"><label for="q" class="sr">Name, city or address</label><input id="q" type="search" name="q" class="form-control" placeholder="Name, city or address" value="{{ query }}"></div>
+        <button type="submit" class="btn btn--quiet">Search</button>
     </form>
-
-    <!-- نتیجه جستجو -->
-    {% if query and cinemas %}
-        <div class="alert alert-info text-center">
-            <strong>{{ cinemas|length }}</strong> سینما برای جستجوی
-            <strong>« {{ query }} »</strong>
-            یافت شد
-        </div>
-    {% endif %}
-
-    <!-- لیست سینماها -->
-    {% if cinemas %}
-        <div class="row">
-            {% for cinema in cinemas %}
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="card h-100 shadow-sm">
-                        <div class="card-body">
-                            <h5 class="card-title">🏛 {{ cinema.name }}</h5>
-                            <p class="card-text">
-                                <strong>آدرس:</strong> {{ cinema.address|default:"نامشخص" }}<br>
-                                <strong>ظرفیت:</strong> {{ cinema.capacity }} نفر<br>
-                                <strong>شماره تماس:</strong> {{ cinema.phone|default:"ندارد" }}
-                            </p>
-
-                            <!-- ===== بخش سانس‌ها ===== -->
-                            {% with active_showtimes=cinema.active_showtimes %}
-                                {% if active_showtimes %}
-                                    <hr class="my-2">
-                                    <p class="mb-1"><strong>🕐 سانس‌ها:</strong></p>
-                                    <div class="d-flex flex-wrap gap-1">
-                                        {% for st in active_showtimes %}
-                                            <span class="badge bg-info text-dark"
-                                                  style="font-size:.85rem;">
-                                                {% if st.label %}{{ st.label }} – {% endif %}{{ st.time|time:"H:i" }}
-                                            </span>
-                                        {% endfor %}
-                                    </div>
-                                {% else %}
-                                    <hr class="my-2">
-                                    <p class="text-muted mb-0">
-                                        <small>⏳ سانسی تعریف نشده</small>
-                                    </p>
-                                {% endif %}
-                            {% endwith %}
-                            <!-- ===== پایان بخش سانس‌ها ===== -->
-
-                        </div>
-                        <div class="card-footer text-center">
-                            <a href="{% url 'customer_cinema_detail' cinema.pk %}"
-                               class="btn btn-sm btn-outline-primary">
-                                مشاهده جزئیات
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            {% endfor %}
-        </div>
-    {% else %}
-        <div class="alert alert-warning text-center">
-            {% if query %}
-                هیچ سینمایی با نام «{{ query }}» یافت نشد.
-            {% else %}
-                هنوز سینمایی ثبت نشده است.
-            {% endif %}
-        </div>
-    {% endif %}
-
 </div>
+{% if cinemas %}
+<div class="houses">
+    {% for cinema in cinemas %}
+    <article class="house">
+        <div class="house__pic facade--{{ cinema.facade_style }}">{% if cinema.image %}<img src="{{ cinema.image.url }}" alt="{{ cinema.name }}" loading="lazy">{% else %}{% include 'partials/facade.html' %}{% endif %}</div>
+        <div class="house__copy">
+            <h2 dir="auto">{{ cinema.name }}</h2>
+            <p dir="auto">{{ cinema.city }}</p>
+            <p class="muted" dir="auto">{{ cinema.address }}</p>
+            <p class="muted">{{ cinema.capacity }} seats</p>
+            <div class="tags">{% for st in cinema.active_showtimes %}<span class="tag num">{{ st.time|time:"H:i" }}</span>{% empty %}<span class="muted">No time slots yet</span>{% endfor %}</div>
+            <a class="btn btn--quiet btn--small" href="{% url 'customer_cinema_detail' cinema.pk %}">What is on<span class="sr"> at {{ cinema.name }}</span></a>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% elif query %}
+<div class="empty"><h2>No cinema matches</h2><p>Nothing found for “{{ query }}”. Try a city.</p><a class="btn btn--quiet" href="{% url 'customer_cinema_list' %}">Show all cinemas</a></div>
+{% else %}
+<div class="empty"><h2>No cinemas yet</h2><p>Cinemas appear here once an admin adds them.</p></div>
+{% endif %}
 {% endblock %}

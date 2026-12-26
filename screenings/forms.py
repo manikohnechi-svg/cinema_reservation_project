@@ -2,23 +2,21 @@ from django import forms
 from .models import Screening
 from cinemas.models import Cinema, ShowTime
 from movies.models import Movie
-import jdatetime
 
 
 class ScreeningForm(forms.ModelForm):
     """فرم ایجاد/ویرایش برنامه اکران"""
 
-    # فیلد تاریخ شمسی به صورت متنی
-    jalali_date = forms.CharField(
-        label='تاریخ نمایش (شمسی)',
-        widget=forms.TextInput(attrs={
+    # تاریخ میلادی با انتخابگر تاریخ مرورگر
+    show_date = forms.DateField(
+        label='Show date',
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={
             'class': 'form-control',
-            'placeholder': 'مثال: 1404/12/15',
-            'dir': 'ltr',
+            'type': 'date',
         }),
-        help_text='فرمت: سال/ماه/روز (شمسی) - مثال: 1404/12/15',
         error_messages={
-            'required': 'لطفاً تاریخ نمایش را وارد کنید.',
+            'required': 'Choose the show date.',
+            'invalid': 'Enter the date as year-month-day, for example 2027-01-15.',
         }
     )
 
@@ -45,7 +43,7 @@ class ScreeningForm(forms.ModelForm):
             'capacity': forms.NumberInput(attrs={
                 'class': 'form-control',
                 'min': '1',
-                'placeholder': 'خالی = ظرفیت سینما',
+                'placeholder': 'Every seat in the hall',
             }),
             'is_active': forms.CheckboxInput(attrs={
                 'class': 'form-check-input',
@@ -53,25 +51,25 @@ class ScreeningForm(forms.ModelForm):
         }
         error_messages = {
             'cinema': {
-                'required': 'لطفاً یک سینما انتخاب کنید.',
-                'invalid_choice': 'سینمای انتخاب‌شده نامعتبر است.',
+                'required': 'Choose a cinema.',
+                'invalid_choice': 'Choose a cinema from the list.',
             },
             'movie': {
-                'required': 'لطفاً یک فیلم انتخاب کنید.',
-                'invalid_choice': 'فیلم انتخاب‌شده نامعتبر است.',
+                'required': 'Choose a film.',
+                'invalid_choice': 'Choose a film from the list.',
             },
             'showtime': {
-                'required': 'لطفاً یک سانس انتخاب کنید.',
-                'invalid_choice': 'سانس انتخاب‌شده نامعتبر است.',
+                'required': 'Choose a time slot.',
+                'invalid_choice': 'Choose a time slot from the list.',
             },
             'price': {
-                'required': 'لطفاً قیمت بلیط را وارد کنید.',
-                'invalid': 'لطفاً یک عدد معتبر وارد کنید.',
-                'min_value': 'قیمت بلیط نمی‌تواند منفی باشد.',
+                'required': 'Enter the ticket price.',
+                'invalid': 'Enter a whole number.',
+                'min_value': 'The price cannot be below 0.',
             },
             'capacity': {
-                'invalid': 'لطفاً یک عدد معتبر وارد کنید.',
-                'min_value': 'ظرفیت باید حداقل ۱ باشد.',
+                'invalid': 'Enter a whole number.',
+                'min_value': 'Put at least 1 seat on sale.',
             },
         }
 
@@ -80,11 +78,11 @@ class ScreeningForm(forms.ModelForm):
 
         # فقط سینماهای فعال
         self.fields['cinema'].queryset = Cinema.objects.filter(is_active=True)
-        self.fields['cinema'].empty_label = '--- ابتدا سینما را انتخاب کنید ---'
+        self.fields['cinema'].empty_label = 'Choose a cinema first'
 
         # همه فیلم‌ها
         self.fields['movie'].queryset = Movie.objects.all()
-        self.fields['movie'].empty_label = '--- فیلم را انتخاب کنید ---'
+        self.fields['movie'].empty_label = 'Choose a film'
 
         # سانس‌ها: اگر ویرایش باشه و سینما داریم، سانس‌های اون سینما رو نشون بده
         if self.instance and self.instance.pk and self.instance.cinema_id:
@@ -105,33 +103,11 @@ class ScreeningForm(forms.ModelForm):
         else:
             self.fields['showtime'].queryset = ShowTime.objects.none()
 
-        self.fields['showtime'].empty_label = '--- ابتدا سینما را انتخاب کنید ---'
+        self.fields['showtime'].empty_label = 'Choose a cinema first'
 
-        # اگه ویرایش باشه، تاریخ شمسی رو از date میلادی استخراج کن
+        # اگه ویرایش باشه، تاریخ فعلی رو نشون بده
         if self.instance and self.instance.pk and self.instance.date:
-            try:
-                jdate = jdatetime.date.fromgregorian(date=self.instance.date)
-                self.fields['jalali_date'].initial = jdate.strftime('%Y/%m/%d')
-            except Exception:
-                self.fields['jalali_date'].initial = ''
-
-    def clean_jalali_date(self):
-        """تبدیل تاریخ شمسی به میلادی"""
-        jalali_str = self.cleaned_data.get('jalali_date', '').strip()
-        if not jalali_str:
-            raise forms.ValidationError('تاریخ نمایش الزامی است.')
-
-        try:
-            parts = jalali_str.replace('-', '/').split('/')
-            if len(parts) != 3:
-                raise ValueError
-            year = int(parts[0])
-            month = int(parts[1])
-            day = int(parts[2])
-            jdate = jdatetime.date(year, month, day)
-            return jdate.togregorian()
-        except (ValueError, OverflowError):
-            raise forms.ValidationError('فرمت تاریخ نامعتبر است. مثال صحیح: 1404/12/15')
+            self.fields['show_date'].initial = self.instance.date
 
     def clean(self):
         """اعتبارسنجی اضافی فرم"""
@@ -143,14 +119,14 @@ class ScreeningForm(forms.ModelForm):
         if cinema and showtime:
             if showtime.cinema_id != cinema.id:
                 raise forms.ValidationError(
-                    'سانس انتخاب‌شده متعلق به سینمای انتخاب‌شده نیست.'
+                    'That time slot belongs to another cinema.'
                 )
 
         return cleaned_data
 
     def save(self, commit=True):
         instance = super().save(commit=False)
-        instance.date = self.cleaned_data['jalali_date']
+        instance.date = self.cleaned_data['show_date']
         if commit:
             instance.save()
         return instance
@@ -163,21 +139,17 @@ class ScreeningSearchForm(forms.Form):
         required=False,
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'نام فیلم یا سینما...',
+            'placeholder': 'Film or cinema',
         })
     )
     cinema = forms.ModelChoiceField(
         queryset=Cinema.objects.filter(is_active=True),
         required=False,
-        empty_label='همه سینماها',
+        empty_label='All cinemas',
         widget=forms.Select(attrs={'class': 'form-select'})
     )
-    date = forms.CharField(
+    date = forms.DateField(
         required=False,
-        widget=forms.TextInput(attrs={
-            'class': 'form-control',
-            'placeholder': '1404/12/15',
-            'dir': 'ltr',
-        }),
-        label='تاریخ (شمسی)'
+        widget=forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+        label='Date'
     )

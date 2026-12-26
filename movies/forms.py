@@ -7,15 +7,15 @@ class MovieForm(forms.ModelForm):
 
     class Meta:
         model = Movie
-        fields = ['title', 'summary', 'genre', 'director', 'cast', 'duration']
+        fields = ['title', 'summary', 'genre', 'director', 'cast', 'duration', 'poster', 'backdrop']
         widgets = {
             'title': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'عنوان فیلم را وارد کنید',
+                'placeholder': 'Film title',
             }),
             'summary': forms.Textarea(attrs={
                 'class': 'form-control',
-                'placeholder': 'خلاصه داستان فیلم',
+                'placeholder': 'What happens, in two or three sentences',
                 'rows': 4,
             }),
             'genre': forms.Select(attrs={
@@ -23,38 +23,40 @@ class MovieForm(forms.ModelForm):
             }),
             'director': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'نام کارگردان',
+                'placeholder': 'Director',
             }),
             'cast': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'نام بازیگران (با کاما جدا کنید)',
+                'placeholder': 'Names, separated by commas',
             }),
             'duration': forms.NumberInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'مثلاً ۱۲۰',
+                'placeholder': '120',
                 'min': '1',
             }),
+            'poster': forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
+            'backdrop': forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
         }
         error_messages = {
             'title': {
-                'required': 'عنوان فیلم الزامی است.',
-                'max_length': 'عنوان فیلم نمی‌تواند بیشتر از ۲۰۰ کاراکتر باشد.',
+                'required': 'Enter the title.',
+                'max_length': 'Keep the title to 200 characters.',
             },
             'summary': {
-                'required': 'خلاصه داستان الزامی است.',
+                'required': 'Enter the story.',
             },
             'director': {
-                'required': 'نام کارگردان الزامی است.',
-                'max_length': 'نام کارگردان نمی‌تواند بیشتر از ۲۰۰ کاراکتر باشد.',
+                'required': 'Enter the director.',
+                'max_length': 'Keep the director to 200 characters.',
             },
             'cast': {
-                'required': 'نام بازیگران الزامی است.',
-                'max_length': 'نام بازیگران نمی‌تواند بیشتر از ۵۰۰ کاراکتر باشد.',
+                'required': 'Enter the cast.',
+                'max_length': 'Keep the cast to 500 characters.',
             },
             'duration': {
-                'required': 'مدت زمان فیلم الزامی است.',
-                'invalid': 'لطفاً یک عدد صحیح وارد کنید.',
-                'min_value': 'مدت زمان فیلم باید حداقل ۱ دقیقه باشد.',
+                'required': 'Enter the running time.',
+                'invalid': 'Enter a whole number.',
+                'min_value': 'A film runs for at least 1 minute.',
             },
         }
 
@@ -65,7 +67,7 @@ class MovieSearchForm(forms.Form):
         required=False,
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'جستجوی فیلم بر اساس عنوان...',
+            'placeholder': 'Film title',
         }),
-        label='جستجو',
+        label='Search',
     )

@@ -1,117 +1,36 @@
 {% extends 'base.html' %}
-
-{% block title %}داشبورد ادمین{% endblock %}
-
+{% load humanize %}
+{% block title %}Dashboard{% endblock %}
 {% block content %}
-<div class="container mt-4">
-
-    <!-- ───── عنوان صفحه ───── -->
-    <div class="d-flex align-items-center mb-4">
-        <i class="bi bi-speedometer2 text-primary" style="font-size: 2rem;"></i>
-        <h3 class="mb-0 me-2 ms-2">داشبورد مدیریت</h3>
+<div class="head"><h1>Front of house</h1><a class="btn" href="{% url 'admin_screening_create' %}">Add a screening</a></div>
+<nav class="desk" aria-label="Manage">
+    <a href="{% url 'admin_movie_list' %}"><b>{{ movie_count|intcomma }}</b>Films</a>
+    <a href="{% url 'admin_cinema_list' %}"><b>{{ cinema_count|intcomma }}</b>Active cinemas</a>
+    <a href="{% url 'admin_screening_list' %}"><b>{{ screening_count|intcomma }}</b>Upcoming screenings</a>
+    <a href="{% url 'admin_reservation_list' %}"><b>{{ reservation_count|intcomma }}</b>Confirmed bookings</a>
+    <a href="{% url 'customer_list' %}"><b>{{ customer_count|intcomma }}</b>Customers</a>
+</nav>
+<section class="section">
+    <h2>Coming up</h2>
+    {% if next_screenings %}
+    <div class="scroll" tabindex="0" role="region" aria-label="Coming up">
+        <table class="ledger">
+            <thead><tr><th>Film</th><th>Cinema</th><th>Date</th><th>Time</th><th class="r">Booked</th></tr></thead>
+            <tbody>
+            {% for s in next_screenings %}
+                <tr>
+                    <td><div class="who"><div class="thumb">{% include 'partials/poster.html' with movie=s.movie decor=True %}</div><span dir="auto">{{ s.movie.title }}</span></div></td>
+                    <td dir="auto">{{ s.cinema.name }}</td>
+                    <td class="num">{{ s.date|date:"D j M Y" }}</td>
+                    <td class="num">{{ s.start_time|time:"H:i" }}</td>
+                    <td class="r num">{{ s.reserved_seats }} of {{ s.total_capacity }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
     </div>
-
-    <!-- ───── کارت‌های مدیریتی ───── -->
-    <div class="row g-4 justify-content-center">
-
-        <!-- کارت مدیریت سینماها -->
-        <div class="col-xl col-lg-4 col-md-6">
-            <div class="card h-100 shadow-sm border-0"
-                 style="border-top: 4px solid #198754 !important; transition: transform 0.2s;"
-                 onmouseenter="this.style.transform='translateY(-5px)'"
-                 onmouseleave="this.style.transform='translateY(0)'">
-                <div class="card-body text-center d-flex flex-column">
-                    <div class="mb-3">
-                        <i class="bi bi-building text-success" style="font-size: 3rem;"></i>
-                    </div>
-                    <h5 class="card-title fw-bold">مدیریت سینماها</h5>
-                    <p class="card-text text-muted small">ایجاد، ویرایش و حذف سینماها و سالن‌ها</p>
-                    <a href="{% url 'admin_cinema_list' %}" class="btn btn-success mt-auto">
-                        <i class="bi bi-arrow-left me-1"></i> ورود
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- کارت مدیریت فیلم‌ها -->
-        <div class="col-xl col-lg-4 col-md-6">
-            <div class="card h-100 shadow-sm border-0"
-                 style="border-top: 4px solid #ffc107 !important; transition: transform 0.2s;"
-                 onmouseenter="this.style.transform='translateY(-5px)'"
-                 onmouseleave="this.style.transform='translateY(0)'">
-                <div class="card-body text-center d-flex flex-column">
-                    <div class="mb-3">
-                        <i class="bi bi-camera-reels text-warning" style="font-size: 3rem;"></i>
-                    </div>
-                    <h5 class="card-title fw-bold">مدیریت فیلم‌ها</h5>
-                    <p class="card-text text-muted small">ایجاد، ویرایش و حذف فیلم‌ها و ژانرها</p>
-                    <a href="{% url 'admin_movie_list' %}" class="btn btn-warning mt-auto">
-                        <i class="bi bi-arrow-left me-1"></i> ورود
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- کارت برنامه اکران -->
-        <div class="col-xl col-lg-4 col-md-6">
-            <div class="card h-100 shadow-sm border-0"
-                 style="border-top: 4px solid #0dcaf0 !important; transition: transform 0.2s;"
-                 onmouseenter="this.style.transform='translateY(-5px)'"
-                 onmouseleave="this.style.transform='translateY(0)'">
-                <div class="card-body text-center d-flex flex-column">
-                    <div class="mb-3">
-                        <i class="bi bi-calendar-event text-info" style="font-size: 3rem;"></i>
-                    </div>
-                    <h5 class="card-title fw-bold">برنامه اکران</h5>
-                    <p class="card-text text-muted small">تعریف سانس‌ها و زمان‌بندی نمایش فیلم‌ها</p>
-                    <a href="{% url 'admin_screening_list' %}" class="btn btn-info text-white mt-auto">
-                        <i class="bi bi-arrow-left me-1"></i> ورود
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- کارت مدیریت مشتریان -->
-        <div class="col-xl col-lg-4 col-md-6">
-            <div class="card h-100 shadow-sm border-0"
-                 style="border-top: 4px solid #0d6efd !important; transition: transform 0.2s;"
-                 onmouseenter="this.style.transform='translateY(-5px)'"
-                 onmouseleave="this.style.transform='translateY(0)'">
-                <div class="card-body text-center d-flex flex-column">
-                    <div class="mb-3">
-                        <i class="bi bi-people-fill text-primary" style="font-size: 3rem;"></i>
-                    </div>
-                    <h5 class="card-title fw-bold">مدیریت مشتریان</h5>
-                    <p class="card-text text-muted small">مشاهده لیست مشتریان و مدیریت حساب‌ها</p>
-                    <a href="{% url 'customer_list' %}" class="btn btn-primary mt-auto">
-                        <i class="bi bi-arrow-left me-1"></i> ورود
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- کارت مدیریت رزروها -->
-        <div class="col-xl col-lg-4 col-md-6">
-            <div class="card h-100 shadow-sm border-0"
-                 style="border-top: 4px solid #e83e8c !important; transition: transform 0.2s;"
-                 onmouseenter="this.style.transform='translateY(-5px)'"
-                 onmouseleave="this.style.transform='translateY(0)'">
-                <div class="card-body text-center d-flex flex-column">
-                    <div class="mb-3">
-                        <i class="bi bi-ticket-perforated" style="font-size: 3rem; color: #e83e8c;"></i>
-                    </div>
-                    <h5 class="card-title fw-bold">مدیریت رزروها</h5>
-                    <p class="card-text text-muted small">مشاهده و مدیریت رزروهای مشتریان</p>
-                    <a href="{% url 'admin_reservation_list' %}"
-                       class="btn mt-auto text-white"
-                       style="background-color: #e83e8c;">
-                        <i class="bi bi-arrow-left me-1"></i> ورود
-                    </a>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-</div>
+    {% else %}
+    <div class="empty"><h3>Nothing scheduled</h3><p>Pick a cinema, a film and a time slot to put the first screening on sale.</p><a class="btn" href="{% url 'admin_screening_create' %}">Add a screening</a></div>
+    {% endif %}
+</section>
 {% endblock %}

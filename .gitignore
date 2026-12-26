@@ -1,0 +1,15 @@
+# personal to each computer
+.env
+db.sqlite3
+db.sqlite3-journal
+media/movies/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# editors
+.idea/
+.vscode/

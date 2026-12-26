@@ -1,5 +1,6 @@
 from django import forms
 import re
+from datetime import date
 
 
 class ChargeAmountForm(forms.Form):
@@ -7,19 +8,18 @@ class ChargeAmountForm(forms.Form):
     amount = forms.IntegerField(
         min_value=1000,#hadaghal charge pool(value)
         max_value=50000000,
-        label='مبلغ شارژ (تومان)',
+        label='Amount (Toman)',
         error_messages={
-            'required': 'لطفاً مبلغ را وارد کنید.',
-            'min_value': 'حداقل مبلغ شارژ ۱,۰۰۰ تومان است.',
-            'max_value': 'حداکثر مبلغ شارژ ۵۰,۰۰۰,۰۰۰ تومان است.',
-            'invalid': 'لطفاً یک عدد معتبر وارد کنید.',
+            'required': 'Enter an amount.',
+            'min_value': 'The smallest top-up is 1,000 Toman.',
+            'max_value': 'The largest top-up is 50,000,000 Toman.',
+            'invalid': 'Enter a whole number.',
         },
         widget=forms.NumberInput(attrs={
-            'class': 'form-control text-center',
-            'placeholder': 'مثلاً 50000',
+            'class': 'form-control',
+            'placeholder': '50000',
             'dir': 'ltr',
             'min': '1000',
-            'style': 'font-size: 1.2rem; letter-spacing: 2px;',
         })
     )
 
@@ -30,18 +30,17 @@ class PaymentGatewayForm(forms.Form):
     card_number = forms.CharField(
         max_length=19,      # 16 رقم + 3 خط‌تیره احتمالی
         min_length=16,
-        label='شماره کارت',
+        label='Card number',
         error_messages={
-            'required': 'لطفاً شماره کارت را وارد کنید.',
-            'min_length': 'شماره کارت باید ۱۶ رقم باشد.',
-            'max_length': 'شماره کارت نامعتبر است.',
+            'required': 'Enter the card number.',
+            'min_length': 'A card number has 16 digits.',
+            'max_length': 'A card number has 16 digits.',
         },
         widget=forms.TextInput(attrs={
-            'class': 'form-control text-center',
+            'class': 'form-control',
             'placeholder': '6037 9974 1234 5678',
             'dir': 'ltr',
             'maxlength': '19',
-            'style': 'font-size: 1.3rem; letter-spacing: 3px;',
             'autocomplete': 'off',
         })
     )
@@ -51,40 +50,39 @@ class PaymentGatewayForm(forms.Form):
         max_length=4,
         label='CVV2',
         error_messages={
-            'required': 'لطفاً CVV2 را وارد کنید.',
-            'min_length': 'CVV2 باید ۳ یا ۴ رقم باشد.',
-            'max_length': 'CVV2 باید ۳ یا ۴ رقم باشد.',
+            'required': 'Enter the CVV2.',
+            'min_length': 'CVV2 has 3 or 4 digits.',
+            'max_length': 'CVV2 has 3 or 4 digits.',
         },
         widget=forms.TextInput(attrs={
-            'class': 'form-control text-center',
+            'class': 'form-control',
             'placeholder': '123',
             'dir': 'ltr',
             'maxlength': '4',
-            'style': 'font-size: 1.2rem; letter-spacing: 3px;',
             'autocomplete': 'off',
         })
     )
 
     expire_month = forms.ChoiceField(
         choices=[(str(i).zfill(2), str(i).zfill(2)) for i in range(1, 13)],#entekhabi baraye mah
-        label='ماه انقضا',
+        label='Expiry month',
         error_messages={
-            'required': 'لطفاً ماه انقضا را انتخاب کنید.',
+            'required': 'Choose the month.',
         },
         widget=forms.Select(attrs={
-            'class': 'form-control text-center',
+            'class': 'form-control',
             'dir': 'ltr',
         })
     )
 
     expire_year = forms.ChoiceField(
-        choices=[(str(i), str(i)) for i in range(1404, 1415)],#az beyn sala entekhab konid
-        label='سال انقضا',
+        choices=lambda: [(str(y), str(y)) for y in range(date.today().year, date.today().year + 11)],#az beyn sala entekhab konid
+        label='Expiry year',
         error_messages={
-            'required': 'لطفاً سال انقضا را انتخاب کنید.',
+            'required': 'Choose the year.',
         },
         widget=forms.Select(attrs={
-            'class': 'form-control text-center',
+            'class': 'form-control',
             'dir': 'ltr',
         })
     )
@@ -92,18 +90,17 @@ class PaymentGatewayForm(forms.Form):
     second_password = forms.CharField(
         min_length=4,
         max_length=12,
-        label='رمز دوم (پویا)',
+        label='One-time password',
         error_messages={
-            'required': 'لطفاً رمز دوم را وارد کنید.',
-            'min_length': 'رمز دوم باید حداقل ۴ کاراکتر باشد.',
-            'max_length': 'رمز دوم نمی‌تواند بیشتر از ۱۲ کاراکتر باشد.',
+            'required': 'Enter the one-time password.',
+            'min_length': 'The one-time password has at least 4 digits.',
+            'max_length': 'The one-time password has at most 12 digits.',
         },
         widget=forms.PasswordInput(attrs={
-            'class': 'form-control text-center',
+            'class': 'form-control',
             'placeholder': '••••••',
             'dir': 'ltr',
             'maxlength': '12',
-            'style': 'font-size: 1.2rem; letter-spacing: 3px;',
             'autocomplete': 'off',
         })
     )
@@ -113,23 +110,23 @@ class PaymentGatewayForm(forms.Form):
         raw = self.cleaned_data['card_number']
         digits = re.sub(r'[\s\-]', '', raw)   # حذف فاصله و خط‌تیره
         if not digits.isdigit():
-            raise forms.ValidationError('شماره کارت فقط باید شامل ارقام باشد.')
+            raise forms.ValidationError('Use digits only.')
         if len(digits) != 16:
-            raise forms.ValidationError('شماره کارت باید دقیقاً ۱۶ رقم باشد.')
+            raise forms.ValidationError('A card number has 16 digits.')
         return digits
 
     def clean_cvv2(self):
         """اعتبارسنجی CVV2 — ۳ یا ۴ رقم"""
         cvv = self.cleaned_data['cvv2']
         if not cvv.isdigit():
-            raise forms.ValidationError('CVV2 فقط باید شامل ارقام باشد.')
+            raise forms.ValidationError('Use digits only.')
         if len(cvv) not in (3, 4):
-            raise forms.ValidationError('CVV2 باید ۳ یا ۴ رقم باشد.')
+            raise forms.ValidationError('CVV2 has 3 or 4 digits.')
         return cvv
 
     def clean_second_password(self):
         """اعتبارسنجی رمز دوم — فقط اعداد"""
         pwd = self.cleaned_data['second_password']
         if not pwd.isdigit():
-            raise forms.ValidationError('رمز دوم فقط باید شامل ارقام باشد.')
+            raise forms.ValidationError('Use digits only.')
         return pwd

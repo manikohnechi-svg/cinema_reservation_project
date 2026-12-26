@@ -1,97 +1,27 @@
 {% extends 'base.html' %}
-
-{% block title %}ثبت‌نام{% endblock %}
-
-{% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow">
-            <div class="card-body p-4">
-                <div class="text-center mb-4">
-                    <i class="bi bi-person-plus-fill text-primary" style="font-size: 3rem;"></i>
-                    <h4 class="mt-2">ثبت‌نام مشتری جدید</h4>
-                    <p class="text-muted">شماره تماس: <strong dir="ltr">{{ phone_number }}</strong></p>
-                </div>
-
-                <!-- نمایش ارورهای کلی فرم -->
-                {% if form.non_field_errors %}
-                <div class="alert alert-danger">
-                    {% for error in form.non_field_errors %}
-                        <div><i class="bi bi-exclamation-triangle"></i> {{ error }}</div>
-                    {% endfor %}
-                </div>
-                {% endif %}
-
-                <form method="post" novalidate>
-                    {% csrf_token %}
-
-                    <!-- نام -->
-                    <div class="mb-3">
-                        <label for="id_first_name" class="form-label">{{ form.first_name.label }} <span class="text-danger">*</span></label>
-                        {{ form.first_name }}
-                        {% if form.first_name.errors %}
-                            <div class="text-danger small mt-1">
-                                {% for error in form.first_name.errors %}{{ error }}{% endfor %}
-                            </div>
-                        {% endif %}
-                    </div>
-
-                    <!-- نام خانوادگی -->
-                    <div class="mb-3">
-                        <label for="id_last_name" class="form-label">{{ form.last_name.label }} <span class="text-danger">*</span></label>
-                        {{ form.last_name }}
-                        {% if form.last_name.errors %}
-                            <div class="text-danger small mt-1">
-                                {% for error in form.last_name.errors %}{{ error }}{% endfor %}
-                            </div>
-                        {% endif %}
-                    </div>
-
-                    <!-- نام کاربری -->
-                    <div class="mb-3">
-                        <label for="id_username" class="form-label">{{ form.username.label }} <span class="text-danger">*</span></label>
-                        {{ form.username }}
-                        {% if form.username.errors %}
-                            <div class="text-danger small mt-1">
-                                {% for error in form.username.errors %}{{ error }}{% endfor %}
-                            </div>
-                        {% endif %}
-                    </div>
-
-                    <!-- رمز عبور -->
-                    <div class="mb-3">
-                        <label for="id_password" class="form-label">{{ form.password.label }} <span class="text-danger">*</span></label>
-                        {{ form.password }}
-                        {% if form.password.errors %}
-                            <div class="text-danger small mt-1">
-                                {% for error in form.password.errors %}{{ error }}{% endfor %}
-                            </div>
-                        {% endif %}
-                    </div>
-
-                    <!-- تکرار رمز عبور -->
-                    <div class="mb-3">
-                        <label for="id_password_confirm" class="form-label">{{ form.password_confirm.label }} <span class="text-danger">*</span></label>
-                        {{ form.password_confirm }}
-                        {% if form.password_confirm.errors %}
-                            <div class="text-danger small mt-1">
-                                {% for error in form.password_confirm.errors %}{{ error }}{% endfor %}
-                            </div>
-                        {% endif %}
-                    </div>
-
-                    <button type="submit" class="btn btn-primary w-100 py-2 mt-3">
-                        <i class="bi bi-person-check"></i> ثبت‌نام
-                    </button>
-                </form>
-
-                <div class="text-center mt-3">
-                    <a href="{% url 'start_page' %}" class="text-muted">
-                        <i class="bi bi-arrow-right"></i> بازگشت
-                    </a>
-                </div>
+{% block title %}Create your account{% endblock %}
+{% block page %}
+<main class="stage" id="main" style="flex:none">
+    <div class="curtain" aria-hidden="true"></div><div class="curtain curtain--right" aria-hidden="true"></div>
+    <div class="stage__card stage__card--wide">
+        {% include 'partials/notices_inline.html' %}
+        <h1>First time here?</h1>
+        <p>Create an account for <b class="num">{{ phone_number }}</b></p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% for error in form.non_field_errors %}<div class="notice notice--danger" role="alert"><p>{{ error }}</p></div>{% endfor %}
+            <div class="pair">
+                {% include 'partials/field.html' with field=form.first_name %}
+                {% include 'partials/field.html' with field=form.last_name %}
             </div>
-        </div>
+            {% include 'partials/field.html' with field=form.username %}
+            <div class="pair">
+                {% include 'partials/field.html' with field=form.password %}
+                {% include 'partials/field.html' with field=form.password_confirm %}
+            </div>
+            <button type="submit" class="btn btn--wide">Create account</button>
+        </form>
+        <div class="actions"><a href="{% url 'start_page' %}">Use another number</a></div>
     </div>
-</div>
+</main>
 {% endblock %}

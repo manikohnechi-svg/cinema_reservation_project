@@ -1,0 +1,7 @@
+{# field, optional: label, big, optional, nohelp #}
+<div class="field{% if big %} field--big{% endif %}">
+    <label for="{{ field.id_for_label }}">{{ label|default:field.label }}{% if optional %} <span class="muted">(optional)</span>{% endif %}</label>
+    {{ field }}
+    {% if field.help_text and not nohelp %}<p class="help" id="{{ field.id_for_label }}_helptext">{{ field.help_text }}</p>{% endif %}
+    {% if field.errors %}<div class="errors" id="{{ field.id_for_label }}_error">{% for error in field.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+</div>

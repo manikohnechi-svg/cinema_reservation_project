@@ -1,123 +1,16 @@
 {% extends 'base.html' %}
-
-{% block title %}پیگیری رزرو{% endblock %}
-
+{% block title %}Track a booking{% endblock %}
 {% block content %}
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-lg-6">
-
-            <div class="card shadow">
-                <div class="card-header bg-warning text-dark text-center">
-                    <h5 class="mb-0">
-                        <i class="bi bi-search me-2"></i> پیگیری رزرو
-                    </h5>
-                </div>
-                <div class="card-body">
-
-                    <p class="text-muted text-center mb-4">
-                        کد پیگیری ۸ رقمی خود را وارد کنید تا وضعیت رزروتان را مشاهده کنید.
-                    </p>
-
-                    <!-- فرم جستجو -->
-                    <form method="post" action="{% url 'reservation_track' %}">
-                        {% csrf_token %}
-                        <div class="input-group input-group-lg mb-3">
-                            <input type="text"
-                                   name="tracking_code"
-                                   class="form-control text-center font-monospace"
-                                   placeholder="مثال: AB12CD34"
-                                   maxlength="8"
-                                   style="letter-spacing: 4px; font-size: 1.3rem;"
-                                   autocomplete="off"
-                                   required>
-                            <button type="submit" class="btn btn-warning">
-                                <i class="bi bi-search"></i>
-                            </button>
-                        </div>
-                    </form>
-
-                    <!-- نمایش پیام‌ها -->
-                    {% for message in messages %}
-                        <div class="alert alert-{{ message.tags }} text-center">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-
-                    <!-- نتیجه استعلام -->
-                    {% if reservation %}
-                        <div class="border rounded p-4 mt-3">
-                            <div class="text-center mb-3">
-                                {% if reservation.status == 'confirmed' %}
-                                    <i class="bi bi-check-circle-fill text-success" style="font-size: 3rem;"></i>
-                                    <h5 class="text-success mt-2">رزرو تأیید شده</h5>
-                                {% else %}
-                                    <i class="bi bi-x-circle-fill text-danger" style="font-size: 3rem;"></i>
-                                    <h5 class="text-danger mt-2">رزرو لغو شده</h5>
-                                {% endif %}
-                            </div>
-
-                            <table class="table table-borderless mb-0">
-                                <tr>
-                                    <td class="fw-bold text-end" style="width:40%;">کد پیگیری:</td>
-                                    <td>
-                                        <span class="font-monospace fw-bold"
-                                              style="letter-spacing: 2px;">{{ reservation.tracking_code }}</span>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold text-end">کد رزرو:</td>
-                                    <td><span class="badge bg-primary">#{{ reservation.pk }}</span></td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold text-end">فیلم:</td>
-                                    <td>{{ reservation.screening.movie.title }}</td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold text-end">سینما:</td>
-                                    <td>{{ reservation.screening.cinema.name }}</td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold text-end">تاریخ:</td>
-                                    <td dir="ltr">{{ jalali_date }}</td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold text-end">ساعت:</td>
-                                    <td dir="ltr">{{ reservation.screening.start_time|time:"H:i" }}</td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold text-end">تعداد صندلی:</td>
-                                    <td>{{ reservation.seat_count }}</td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold text-end">مبلغ:</td>
-                                    <td class="text-success fw-bold">
-                                        {{ reservation.total_price|floatformat:0 }} تومان
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold text-end">وضعیت:</td>
-                                    <td>
-                                        {% if reservation.status == 'confirmed' %}
-                                            <span class="badge bg-success">تأیید شده ✅</span>
-                                        {% else %}
-                                            <span class="badge bg-danger">لغو شده ❌</span>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                            </table>
-                        </div>
-                    {% elif searched %}
-                        <div class="text-center py-4">
-                            <i class="bi bi-emoji-frown text-muted" style="font-size: 3rem;"></i>
-                            <p class="text-muted mt-2">رزروی با این کد پیگیری یافت نشد.</p>
-                        </div>
-                    {% endif %}
-
-                </div>
-            </div>
-
-        </div>
-    </div>
+<div class="narrow">
+    <div class="head"><div><h1>Track a booking</h1><p>Type the 8 characters printed on the ticket stub.</p></div></div>
+    <form method="post" action="{% url 'reservation_track' %}" class="filters">
+        {% csrf_token %}
+        <div class="field field--big"><label for="tracking_code">Tracking code</label><input id="tracking_code" type="text" name="tracking_code" class="form-control ticket__code" placeholder="AB12CD34" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" value="{{ reservation.tracking_code }}" required></div>
+        <button type="submit" class="btn">Find booking</button>
+    </form>
+    {% if reservation %}
+        {% include 'partials/ticket.html' with res=reservation %}
+        <div class="under"><p>{% if reservation.status == 'confirmed' %}<span class="good">Confirmed and paid.</span>{% else %}<span class="bad">{{ reservation.get_status_display }}.</span> The money went back to the wallet.{% endif %}</p></div>
+    {% endif %}
 </div>
 {% endblock %}

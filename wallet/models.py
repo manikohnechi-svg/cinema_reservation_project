@@ -6,50 +6,50 @@ class Transaction(models.Model):
     """مدل ثبت تراکنش‌های کیف پول"""
 
     class Type(models.TextChoices):
-        CHARGE = 'charge', 'شارژ کیف پول'
-        PURCHASE = 'purchase', 'خرید بلیط'
-        REFUND_CUSTOMER = 'refund_customer', 'بازگشت وجه (لغو مشتری)'
-        REFUND_ADMIN = 'refund_admin', 'بازگشت وجه (لغو ادمین)'
+        CHARGE = 'charge', 'Top-up'
+        PURCHASE = 'purchase', 'Tickets'
+        REFUND_CUSTOMER = 'refund_customer', 'Refund (customer cancelled)'
+        REFUND_ADMIN = 'refund_admin', 'Refund (cinema cancelled)'
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,#AUTH_USER_MODEL = 'accounts.User'
         on_delete=models.CASCADE,
         related_name='transactions',
-        verbose_name='کاربر',
+        verbose_name='Customer',
     )
     transaction_type = models.CharField(
         max_length=20,
         choices=Type.choices,
-        verbose_name='نوع تراکنش',
+        verbose_name='Type',
     )
     amount = models.DecimalField(
         max_digits=12,
         decimal_places=0,
-        verbose_name='مبلغ (تومان)',
+        verbose_name='Amount (Toman)',
     )
     balance_after = models.DecimalField(
         max_digits=12,
         decimal_places=0,
-        verbose_name='موجودی پس از تراکنش',
+        verbose_name='Balance after',
     )
     description = models.CharField(
         max_length=255,
         blank=True,
         default='',
-        verbose_name='توضیحات',
+        verbose_name='Details',
     )
     created_at = models.DateTimeField(
         auto_now_add=True,#zaman feli moghe sakhte shdn record(yebar sakhte mishe)
-        verbose_name='تاریخ تراکنش',
+        verbose_name='Date',
     )
 
     class Meta:
-        verbose_name = 'تراکنش'
-        verbose_name_plural = 'تراکنش‌ها'
+        verbose_name = 'Transaction'
+        verbose_name_plural = 'Transactions'
         ordering = ['-created_at']
 
     def __str__(self):
-        return f"{self.get_transaction_type_display()} | {self.amount:,} ت | {self.user}"
+        return f"{self.get_transaction_type_display()} | {self.amount:,} Toman | {self.user}"
 
     # ─── متدهای کمکی برای ثبت تراکنش ───
 
@@ -61,7 +61,7 @@ class Transaction(models.Model):
             transaction_type=cls.Type.CHARGE,
             amount=amount,
             balance_after=user.wallet_balance,
-            description=f'شارژ کیف پول — {amount:,} تومان',
+            description=f'Wallet top-up of {amount:,} Toman',
         )
 
     @classmethod
@@ -72,7 +72,7 @@ class Transaction(models.Model):
             transaction_type=cls.Type.PURCHASE,
             amount=amount,
             balance_after=user.wallet_balance,#beshe hmaon mablaghi ke bood
-            description=f'خرید بلیط — کد پیگیری: {tracking_code}',
+            description=f'Booking {tracking_code}',
         )
 
     @classmethod
@@ -83,7 +83,7 @@ class Transaction(models.Model):
             transaction_type=cls.Type.REFUND_CUSTOMER,
             amount=amount,
             balance_after=user.wallet_balance,
-            description=f'بازگشت وجه (لغو مشتری) — کد پیگیری: {tracking_code}',
+            description=f'Refund for booking {tracking_code}',
         )
 
     @classmethod
@@ -94,5 +94,5 @@ class Transaction(models.Model):
             transaction_type=cls.Type.REFUND_ADMIN,
             amount=amount,
             balance_after=user.wallet_balance,
-            description=f'بازگشت وجه (لغو ادمین) — کد پیگیری: {tracking_code}',
+            description=f'Refund for booking {tracking_code}',
         )

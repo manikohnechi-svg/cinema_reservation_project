@@ -9,16 +9,16 @@ class ReservationForm(forms.Form):
         min_value=1,
         max_value=10,
         initial=1,
-        label='تعداد صندلی',
+        label='Seats',
         widget=forms.NumberInput(attrs={
             'class': 'form-control',
             'min': '1',
             'max': '10',
         }),
         error_messages={
-            'required': 'لطفاً تعداد صندلی را وارد کنید.',
-            'min_value': 'حداقل ۱ صندلی باید رزرو شود.',
-            'max_value': 'حداکثر ۱۰ صندلی در هر رزرو.',
-            'invalid': 'لطفاً یک عدد معتبر وارد کنید.',
+            'required': 'Choose how many seats.',
+            'min_value': 'Book at least 1 seat.',
+            'max_value': 'One booking holds up to 10 seats.',
+            'invalid': 'Enter a whole number.',
         }
     )

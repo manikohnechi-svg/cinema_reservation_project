@@ -1,82 +1,12 @@
 {% extends 'base.html' %}
-
-{% block title %}رزرو موفق!{% endblock %}
-
+{% block title %}Booked{% endblock %}
 {% block content %}
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-lg-6">
-
-            <div class="card shadow text-center">
-                <div class="card-body py-5">
-
-                    <!-- آیکون موفقیت -->
-                    <div class="mb-4">
-                        <i class="bi bi-check-circle-fill text-success" style="font-size: 5rem;"></i>
-                    </div>
-
-                    <h3 class="text-success mb-3">رزرو با موفقیت ثبت شد!</h3>
-
-                    <!-- کد پیگیری بزرگ و برجسته -->
-                    <div class="alert alert-warning py-3 mb-4">
-                        <div class="small text-muted mb-1">کد پیگیری شما</div>
-                        <div class="fw-bold fs-2 font-monospace text-dark letter-spacing-2"
-                             style="letter-spacing: 4px;">
-                            {{ reservation.tracking_code }}
-                        </div>
-                        <div class="small text-muted mt-2">
-                            <i class="bi bi-info-circle me-1"></i>
-                            این کد را برای پیگیری رزرو خود نگهداری کنید
-                        </div>
-                    </div>
-
-                    <div class="bg-light rounded p-4 text-start mb-4">
-                        <div class="mb-2">
-                            <span class="fw-bold">کد رزرو:</span>
-                            <span class="badge bg-primary fs-6 ms-2">#{{ reservation.pk }}</span>
-                        </div>
-                        <div class="mb-2">
-                            <span class="fw-bold">فیلم:</span>
-                            <span>{{ reservation.screening.movie.title }}</span>
-                        </div>
-                        <div class="mb-2">
-                            <span class="fw-bold">سینما:</span>
-                            <span>{{ reservation.screening.cinema.name }}</span>
-                        </div>
-                        <div class="mb-2">
-                            <span class="fw-bold">تاریخ:</span>
-                            <span dir="ltr">{{ jalali_date }}</span>
-                        </div>
-                        <div class="mb-2">
-                            <span class="fw-bold">ساعت:</span>
-                            <span dir="ltr">{{ reservation.screening.start_time|time:"H:i" }}</span>
-                        </div>
-                        <div class="mb-2">
-                            <span class="fw-bold">تعداد صندلی:</span>
-                            <span>{{ reservation.seat_count }}</span>
-                        </div>
-                        <div class="mb-0">
-                            <span class="fw-bold">مبلغ پرداخت‌شده:</span>
-                            <span class="text-success">{{ reservation.total_price|floatformat:0 }} تومان</span>
-                        </div>
-                    </div>
-
-                    <div class="d-flex gap-2 justify-content-center flex-wrap">
-                        <a href="{% url 'my_reservations' %}" class="btn btn-primary">
-                            <i class="bi bi-list-check me-1"></i> رزروهای من
-                        </a>
-                        <a href="{% url 'reservation_track' %}" class="btn btn-outline-warning">
-                            <i class="bi bi-search me-1"></i> پیگیری رزرو
-                        </a>
-                        <a href="{% url 'customer_screening_list' %}" class="btn btn-outline-secondary">
-                            <i class="bi bi-calendar-event me-1"></i> برنامه اکران
-                        </a>
-                    </div>
-
-                </div>
-            </div>
-
-        </div>
+<div class="narrow">
+    <div class="head"><div><h1>Enjoy the film</h1><p>Keep the tracking code. Anyone who has it can check this booking, no login needed.</p></div></div>
+    {% include 'partials/ticket.html' with res=reservation %}
+    <div class="actions">
+        <a class="btn" href="{% url 'my_reservations' %}">My tickets</a>
+        <a class="btn btn--quiet" href="{% url 'customer_screening_list' %}">More showtimes</a>
     </div>
 </div>
 {% endblock %}

@@ -1,0 +1,18 @@
+{% load humanize %}
+{# res: a booking. Works for deleted screenings through the saved copies on the booking #}
+<article class="ticket{% if res.status != 'confirmed' %} ticket--void{% elif not res.screening or res.screening.is_past %} ticket--past{% endif %}">
+    <div class="ticket__main">
+        <div class="ticket__art">{% if res.screening %}{% include 'partials/poster.html' with movie=res.screening.movie decor=True %}{% else %}<div class="cover cover--{{ res.pk|default:0|divisibleby:2|yesno:'0,1' }}"></div>{% endif %}</div>
+        <div class="ticket__copy">
+            <h2 dir="auto">{{ res.movie_title }}</h2>
+            <p class="when">{{ res.display_date|date:"l j F Y" }}{% if res.display_start_time %}<br>{{ res.display_start_time|time:"H:i" }}{% endif %}</p>
+            <p dir="auto">{{ res.cinema_name }}{% if res.screening %}, {{ res.screening.cinema.city }}{% endif %}</p>
+            <p class="num">{{ res.total_price|intcomma }} Toman</p>
+        </div>
+    </div>
+    <div class="ticket__stub">
+        <div><span class="ticket__seats">{{ res.seat_count }}</span><small>seat{{ res.seat_count|pluralize }}</small></div>
+        <div><small>Tracking code</small><span class="ticket__code">{{ res.tracking_code }}</span></div>
+        {% if res.status != 'confirmed' %}<span class="ticket__stamp">Cancelled</span>{% endif %}
+    </div>
+</article>

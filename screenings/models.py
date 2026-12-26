@@ -13,47 +13,47 @@ class Screening(models.Model):
         Movie,
         on_delete=models.CASCADE,
         related_name='screenings',
-        verbose_name='فیلم'
+        verbose_name='Film'
     )
     cinema = models.ForeignKey(
         Cinema,
         on_delete=models.CASCADE,
         related_name='screenings',
-        verbose_name='سینما'
+        verbose_name='Cinema'
     )
     showtime = models.ForeignKey(
         ShowTime,
         on_delete=models.CASCADE,
         related_name='screenings',
-        verbose_name='سانس'
+        verbose_name='Time slot'
     )
     date = models.DateField(
-        verbose_name='تاریخ نمایش'
+        verbose_name='Show date'
     )
     price = models.PositiveIntegerField(
-        verbose_name='قیمت بلیط (تومان)',
+        verbose_name='Ticket price (Toman)',
         default=50000
     )
     capacity = models.PositiveIntegerField(
-        verbose_name='ظرفیت این سانس',
-        help_text='اگر خالی بماند، از ظرفیت سینما استفاده می‌شود.',
+        verbose_name='Seats on sale',
+        help_text='Leave empty to sell every seat in the hall.',
         blank=True,
         null=True
     )
     reserved_seats = models.PositiveIntegerField(
-        verbose_name='صندلی‌های رزرو شده',
+        verbose_name='Seats booked',
         default=0
     )
     is_active = models.BooleanField(
         default=True,
-        verbose_name='فعال'
+        verbose_name='Active'
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = 'برنامه اکران'
-        verbose_name_plural = 'برنامه‌های اکران'
+        verbose_name = 'Screening'
+        verbose_name_plural = 'Screenings'
         ordering = ['date', 'showtime__time']
         unique_together = ['cinema', 'date', 'showtime']
 
@@ -90,10 +90,10 @@ class Screening(models.Model):
 
     @property
     def is_past(self):
-        today = timezone.now().date()
-        if self.date < today:
+        now = timezone.localtime()  # ساعت تهران، نه UTC
+        if self.date < now.date():
             return True
-        if self.date == today and self.start_time < timezone.now().time():
+        if self.date == now.date() and self.start_time < now.time():
             return True
         return False
 
@@ -114,14 +114,14 @@ class Screening(models.Model):
         if self.showtime_id and self.cinema_id:
             if self.showtime.cinema_id != self.cinema_id:
                 raise ValidationError({
-                    'showtime': 'سانس انتخاب‌شده متعلق به این سینما نیست.'
+                    'showtime': 'That time slot belongs to another cinema.'
                 })
 
         if self.capacity and self.cinema_id:
             cinema_cap = self.cinema.capacity
             if self.capacity > cinema_cap:
                 raise ValidationError({
-                    'capacity': f'ظرفیت سانس نمی‌تواند از ظرفیت سینما ({cinema_cap} نفر) بیشتر باشد.'
+                    'capacity': f'This hall has {cinema_cap} seats. You cannot sell more than that.'
                 })
 
         if self.cinema_id and self.showtime_id and self.date and self.movie_id:
@@ -150,11 +150,10 @@ class Screening(models.Model):
                 new_start_str = self.showtime.time.strftime('%H:%M')
                 new_end_str = new_end.strftime('%H:%M')
                 raise ValidationError(
-                    f'تداخل زمانی! '
-                    f'فیلم «{screening.movie.title}» از ساعت {existing_start_str} تا {existing_end_str} '
-                    f'در سینمای «{self.cinema.name}» در حال پخش است. '
-                    f'بازه زمانی شما ({new_start_str} تا {new_end_str}) با این سانس تداخل دارد. '
-                    f'لطفاً سانس دیگری انتخاب کنید.'
+                    f'These screenings overlap. “{screening.movie.title}” runs from '
+                    f'{existing_start_str} to {existing_end_str} at {self.cinema.name}, '
+                    f'and yours would run from {new_start_str} to {new_end_str}. '
+                    f'Choose another time slot.'
                 )
 
     def validate_unique(self, exclude=None):
@@ -162,7 +161,7 @@ class Screening(models.Model):
             super().validate_unique(exclude)
         except ValidationError:
             raise ValidationError(
-                'برنامه اکران با این سینما، تاریخ نمایش و سانس قبلاً ثبت شده است.'
+                'This cinema already has a screening in that slot on that date.'
             )
 
     def save(self, *args, **kwargs):

@@ -10,27 +10,27 @@ class CinemaForm(forms.ModelForm):
         widgets = {
             'name': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'نام سینما'
+                'placeholder': 'Cinema name'
             }),
             'city': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'شهر'
+                'placeholder': 'City'
             }),
             'address': forms.Textarea(attrs={
                 'class': 'form-control',
-                'placeholder': 'آدرس کامل',
+                'placeholder': 'Full address',
                 'rows': 3
             }),
             'phone': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'شماره تلفن'
+                'placeholder': 'Box office number'
             }),
             'image': forms.ClearableFileInput(attrs={
                 'class': 'form-control'
             }),
             'capacity': forms.NumberInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'ظرفیت سالن',
+                'placeholder': 'Seats',
                 'min': 1
             }),
             'is_active': forms.CheckboxInput(attrs={
@@ -41,7 +41,7 @@ class CinemaForm(forms.ModelForm):
     def clean_capacity(self):
         capacity = self.cleaned_data.get('capacity')
         if capacity is not None and capacity <= 0:
-            raise forms.ValidationError('ظرفیت باید بزرگتر از صفر باشد.')
+            raise forms.ValidationError('A hall needs at least 1 seat.')
         return capacity
 
 
@@ -58,7 +58,7 @@ class ShowTimeForm(forms.ModelForm):
             'class': 'form-control',
             'type': 'time',
         }),
-        label='ساعت سانس'
+        label='Start time'
     )
 
     class Meta:
@@ -67,7 +67,7 @@ class ShowTimeForm(forms.ModelForm):
         widgets = {
             'label': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'مثلاً: سانس صبح'
+                'placeholder': 'Matinee'
             }),
             'is_active': forms.CheckboxInput(attrs={
                 'class': 'form-check-input'
@@ -95,7 +95,7 @@ class ShowTimeForm(forms.ModelForm):
 
         # اگر label پر شده ولی time خالیه → خطا
         if label_val and not time_val:
-            raise forms.ValidationError('وقتی عنوان سانس وارد میکنید، ساعت هم اجباری است.')
+            raise forms.ValidationError('A named slot also needs a start time.')
 
         return cleaned_data
 
@@ -141,14 +141,14 @@ class BaseShowTimeFormSet(BaseInlineFormSet):
             if is_active:
                 if time_val in active_times:
                     raise forms.ValidationError(
-                        f'ساعت {time_val.strftime("%H:%M")} تکراری است!'
+                        f'{time_val.strftime("%H:%M")} is listed twice. Each slot needs its own time.'
                     )
                 active_times.append(time_val)
 
         # حالت ایجاد: حداقل ۱ سانس لازمه
         is_creating = not self.instance.pk
         if is_creating and valid_count < 1:
-            raise forms.ValidationError('حداقل ۱ سانس برای ایجاد سینما الزامی است.')
+            raise forms.ValidationError('Add at least 1 time slot to create a cinema.')
 
 
 def get_showtime_formset(extra=1):

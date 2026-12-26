@@ -37,9 +37,13 @@ def customer_cinema_list(request):
 def customer_cinema_detail(request, pk):
     cinema = get_object_or_404(Cinema, pk=pk, is_active=True)
     showtimes = cinema.showtimes.filter(is_active=True).order_by('time')
+    screenings = cinema.screenings.filter(is_active=True).select_related(
+        'movie', 'showtime'
+    ).order_by('date', 'showtime__time')
     return render(request, 'cinemas/customer/cinema_detail.html', {
         'cinema': cinema,
         'showtimes': showtimes,
+        'screenings': [s for s in screenings if not s.is_past],
     })
 
 
@@ -92,25 +96,25 @@ def admin_cinema_create(request):
                     formset.save()
                     messages.warning(
                         request,
-                        f'سینمای «{cinema.name}» بدون سانس فعال ایجاد شد و غیرفعال ذخیره شد.'
+                        f'“{cinema.name}” was created with no active time slots, so it is saved as inactive.'
                     )
                     return redirect('admin_cinema_list')
                 else:
                     return render(request, 'cinemas/admin/cinema_form.html', {
                         'form': form,
                         'formset': formset,
-                        'title': 'ایجاد سینمای جدید',
-                        'button_text': 'ایجاد سینما',
+                        'title': 'Add a cinema',
+                        'button_text': 'Add cinema',
                         'is_edit': False,
                         'show_deactivate_warning': True,
-                        'warning_message': 'شما در حال ایجاد سینما بدون هیچ سانس فعالی هستید.',
-                        'cinema_name': form.cleaned_data.get('name', 'این سینما'),
+                        'warning_message': 'This cinema has no active time slots.',
+                        'cinema_name': form.cleaned_data.get('name', 'This cinema'),
                     })
 
             cinema = form.save()
             formset.instance = cinema
             formset.save()
-            messages.success(request, f'سینمای «{cinema.name}» با موفقیت ایجاد شد.')
+            messages.success(request, f'“{cinema.name}” added.')
             return redirect('admin_cinema_list')
     else:
         form = CinemaForm()
@@ -119,8 +123,8 @@ def admin_cinema_create(request):
     return render(request, 'cinemas/admin/cinema_form.html', {
         'form': form,
         'formset': formset,
-        'title': 'ایجاد سینمای جدید',
-        'button_text': 'ایجاد سینما',
+        'title': 'Add a cinema',
+        'button_text': 'Add cinema',
         'is_edit': False,
     })
 
@@ -145,24 +149,24 @@ def admin_cinema_edit(request, pk):
                     formset.save()
                     messages.warning(
                         request,
-                        f'سینمای «{cinema.name}» به دلیل نداشتن سانس فعال غیرفعال شد.'
+                        f'“{cinema.name}” has no active time slots, so it is now inactive.'
                     )
                     return redirect('admin_cinema_list')
                 else:
                     return render(request, 'cinemas/admin/cinema_form.html', {
                         'form': form,
                         'formset': formset,
-                        'title': f'ویرایش سینمای «{cinema.name}»',
-                        'button_text': 'ذخیره تغییرات',
+                        'title': f'Edit {cinema.name}',
+                        'button_text': 'Save changes',
                         'is_edit': True,
                         'cinema': cinema,
                         'show_deactivate_warning': True,
-                        'warning_message': 'تمام سانس‌های این سینما حذف یا غیرفعال شده‌اند.',
+                        'warning_message': 'Every time slot of this cinema is removed or switched off.',
                     })
 
             cinema = form.save()
             formset.save()
-            messages.success(request, f'سینمای «{cinema.name}» با موفقیت ویرایش شد.')
+            messages.success(request, f'“{cinema.name}” saved.')
             return redirect('admin_cinema_list')
     else:
         form = CinemaForm(instance=cinema)
@@ -171,8 +175,8 @@ def admin_cinema_edit(request, pk):
     return render(request, 'cinemas/admin/cinema_form.html', {
         'form': form,
         'formset': formset,
-        'title': f'ویرایش سینمای «{cinema.name}»',
-        'button_text': 'ذخیره تغییرات',
+        'title': f'Edit {cinema.name}',
+        'button_text': 'Save changes',
         'is_edit': True,
         'cinema': cinema,
     })
@@ -224,7 +228,7 @@ def admin_cinema_delete(request, pk):
 
             # لغو توسط ادمین (برگشت پول + تغییر وضعیت)
             result = reservation.cancel_by_admin(
-                reason=f'حذف سینمای «{name}» توسط مدیر'
+                reason=f'{name} was closed'
             )
             if result:
                 cancelled_count += 1
@@ -245,11 +249,11 @@ def admin_cinema_delete(request, pk):
         cinema.delete()
 
         # ─── پیام نهایی ───
-        msg = f'سینمای «{name}» با موفقیت حذف شد.'
+        msg = f'“{name}” deleted.'
         if deactivated_count:
-            msg += f' {deactivated_count} برنامه اکران غیرفعال شد.'
+            msg += f' Screenings switched off: {deactivated_count}.'
         if cancelled_count:
-            msg += f' {cancelled_count} رزرو لغو و مبلغ {refunded_amount:,} تومان به کیف پول مشتریان بازگردانده شد.'
+            msg += f' Bookings cancelled: {cancelled_count}. {refunded_amount:,} Toman went back to customer wallets.'
 
         messages.success(request, msg)
         return redirect('admin_cinema_list')
@@ -272,11 +276,11 @@ def admin_cinema_toggle(request, pk):
             if active_showtimes == 0:
                 messages.error(
                     request,
-                    f'سینمای «{cinema.name}» هیچ سانس فعالی ندارد. ابتدا حداقل یک سانس فعال اضافه کنید.'
+                    f'“{cinema.name}” has no active time slots. Add one first.'
                 )
                 return redirect('admin_cinema_list')
         cinema.is_active = not cinema.is_active
         cinema.save()
-        status = 'فعال' if cinema.is_active else 'غیرفعال'
-        messages.success(request, f'سینمای «{cinema.name}» {status} شد.')
+        status = 'active' if cinema.is_active else 'inactive'
+        messages.success(request, f'“{cinema.name}” is now {status}.')
     return redirect('admin_cinema_list')

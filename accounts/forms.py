@@ -9,11 +9,11 @@ class PhoneLoginForm(forms.Form):
     phone_number = forms.CharField(
         max_length=11,
         min_length=11,
-        label='شماره تماس',
+        label='Phone number',
         error_messages={
-            'required': 'لطفاً شماره تماس خود را وارد کنید.',
-            'min_length': 'شماره تماس باید ۱۱ رقم باشد.',
-            'max_length': 'شماره تماس باید ۱۱ رقم باشد.',
+            'required': 'Enter your phone number.',
+            'min_length': 'A phone number has 11 digits.',
+            'max_length': 'A phone number has 11 digits.',
         },
         widget=forms.TextInput(attrs={
             'class': 'form-control',#bara bootstrap
@@ -26,15 +26,15 @@ class PhoneLoginForm(forms.Form):
 class PasswordLoginForm(forms.Form):
     """فرم ورود با رمز عبور"""
     password = forms.CharField(
-        label='رمز عبور',
+        label='Password',
         min_length=1,
         error_messages={
-            'required': 'لطفاً رمز عبور خود را وارد کنید.',
-            'min_length': 'رمز عبور نمی‌تواند خالی باشد.',
+            'required': 'Enter your password.',
+            'min_length': 'Enter your password.',
         },
         widget=forms.PasswordInput(attrs={
             'class': 'form-control',
-            'placeholder': 'رمز عبور خود را وارد کنید',
+            'placeholder': 'Your password',
             'dir': 'ltr',
         })
     )
@@ -44,68 +44,68 @@ class CustomerRegistrationForm(forms.Form):
     """فرم ثبت‌نام مشتری"""
     first_name = forms.CharField(
         max_length=50,
-        label='نام',
+        label='First name',
         error_messages={
-            'required': 'لطفاً نام خود را وارد کنید.',
-            'max_length': 'نام نمی‌تواند بیشتر از ۵۰ کاراکتر باشد.',
+            'required': 'Enter your first name.',
+            'max_length': 'Keep your first name to 50 characters.',
         },
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'نام',
+            'placeholder': 'Mina',
         })
     )
 
     last_name = forms.CharField(
         max_length=50,
-        label='نام خانوادگی',
+        label='Last name',
         error_messages={
-            'required': 'لطفاً نام خانوادگی خود را وارد کنید.',
-            'max_length': 'نام خانوادگی نمی‌تواند بیشتر از ۵۰ کاراکتر باشد.',
+            'required': 'Enter your last name.',
+            'max_length': 'Keep your last name to 50 characters.',
         },
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'نام خانوادگی',
+            'placeholder': 'Rastin',
         })
     )
 
     username = forms.CharField(
         max_length=30,
         min_length=3,
-        label='نام کاربری',
+        label='Username',
         error_messages={
-            'required': 'لطفاً نام کاربری خود را وارد کنید.',
-            'min_length': 'نام کاربری باید حداقل ۳ کاراکتر باشد.',
-            'max_length': 'نام کاربری نمی‌تواند بیشتر از ۳۰ کاراکتر باشد.',
+            'required': 'Choose a username.',
+            'min_length': 'A username needs at least 3 characters.',
+            'max_length': 'Keep your username to 30 characters.',
         },
         widget=forms.TextInput(attrs={
             'class': 'form-control',
-            'placeholder': 'نام کاربری',
+            'placeholder': 'mina_r',
             'dir': 'ltr',
         })
     )
 
     password = forms.CharField(
         min_length=8,
-        label='رمز عبور',
+        label='Password',
         error_messages={
-            'required': 'لطفاً رمز عبور را وارد کنید.',
-            'min_length': 'رمز عبور باید حداقل ۸ کاراکتر باشد.',
+            'required': 'Choose a password.',
+            'min_length': 'A password needs at least 8 characters.',
         },
         widget=forms.PasswordInput(attrs={
             'class': 'form-control',
-            'placeholder': 'حداقل ۸ کاراکتر',
+            'placeholder': 'At least 8 characters',
             'dir': 'ltr',
         })
     )
 
     password_confirm = forms.CharField(
-        label='تکرار رمز عبور',
+        label='Repeat password',
         error_messages={
-            'required': 'لطفاً تکرار رمز عبور را وارد کنید.',
+            'required': 'Repeat your password.',
         },
         widget=forms.PasswordInput(attrs={
             'class': 'form-control',
-            'placeholder': 'تکرار رمز عبور',
+            'placeholder': 'Same password again',
             'dir': 'ltr',
         })
     )
@@ -113,7 +113,7 @@ class CustomerRegistrationForm(forms.Form):
     def clean_username(self):
         username = self.cleaned_data.get('username')#meghdar tamiz shde username
         if User.objects.filter(username=username).exists():#age username ro toye database peyda kard
-            raise forms.ValidationError('این نام کاربری قبلاً استفاده شده است.')
+            raise forms.ValidationError('That username is taken. Try another.')
         return username
 
     def clean(self):
@@ -122,6 +122,6 @@ class CustomerRegistrationForm(forms.Form):
         password_confirm = cleaned_data.get('password_confirm')
 
         if password and password_confirm and password != password_confirm:#age har 2 ro vared karde bod ama yeksan nabod
-            self.add_error('password_confirm', 'رمز عبور و تکرار آن یکسان نیستند.')
+            self.add_error('password_confirm', 'The two passwords do not match.')
 
         return cleaned_data

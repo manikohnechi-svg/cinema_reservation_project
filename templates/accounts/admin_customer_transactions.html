@@ -1,60 +1,27 @@
 {% extends 'base.html' %}
 {% load humanize %}
-
-{% block title %}تراکنش‌های مشتری{% endblock %}
-
+{% block title %}Transactions{% endblock %}
 {% block content %}
-<div class="container mt-4">
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h4>
-            <i class="bi bi-wallet2 me-2"></i>
-            تراکنش‌های
-            {{ customer.get_full_name|default:customer.phone_number }}
-        </h4>
-
-        <a href="{% url 'customer_list' %}" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-right me-1"></i>بازگشت
-        </a>
-    </div>
-
-    <div class="alert alert-info">
-        موجودی فعلی:
-        <strong>{{ customer.wallet_balance|intcomma }} تومان</strong>
-    </div>
-
-    {% if transactions %}
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover align-middle">
-                <thead class="table-dark text-center">
-                    <tr>
-                        <th>#</th>
-                        <th>نوع تراکنش</th>
-                        <th>مبلغ (تومان)</th>
-                        <th>موجودی بعد</th>
-                        <th>توضیحات</th>
-                        <th>تاریخ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for t in transactions %}
-                        <tr class="text-center">
-                            <td>{{ forloop.counter }}</td>
-                            <td>{{ t.get_transaction_type_display }}</td>
-                            <td>{{ t.amount|intcomma }}</td>
-                            <td>{{ t.balance_after|intcomma }}</td>
-                            <td class="text-start">{{ t.description|default:"—" }}</td>
-                            <td>{{ t.created_at|date:"Y/m/d - H:i" }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% else %}
-        <div class="alert alert-warning text-center">
-            هیچ تراکنشی برای این مشتری ثبت نشده است.
-        </div>
-    {% endif %}
-
+<a class="back" href="{% url 'customer_list' %}">Back to customers</a>
+<div class="head"><div><h1 dir="auto">{{ customer.get_full_name|default:customer.phone_number }}</h1><p>Wallet balance: <b class="num">{{ customer.wallet_balance|intcomma }} Toman</b></p></div></div>
+{% if transactions %}
+<div class="scroll" tabindex="0" role="region" aria-label="Transactions">
+    <table class="ledger">
+        <thead><tr><th>Date</th><th>Type</th><th>Details</th><th class="r">Amount</th><th class="r">Balance after</th></tr></thead>
+        <tbody>
+        {% for t in transactions %}
+            <tr>
+                <td class="num">{{ t.created_at|date:"j M Y, H:i" }}</td>
+                <td>{{ t.get_transaction_type_display }}</td>
+                <td>{{ t.description|default:"No details" }}</td>
+                <td class="r num">{{ t.amount|intcomma }} Toman</td>
+                <td class="r num">{{ t.balance_after|intcomma }} Toman</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
 </div>
+{% else %}
+<div class="empty"><h2>No transactions yet</h2><p>Top-ups, bookings and refunds of this customer will be listed here.</p></div>
+{% endif %}
 {% endblock %}

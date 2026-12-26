@@ -1,0 +1,52 @@
+{# slides: films on the big screen; the light of each film falls on the seats below #}
+{% if slides %}
+<section class="screen" data-slideshow aria-roledescription="carousel" aria-label="Films on now">
+    <div class="screen__frame">
+        {% for movie in slides %}
+        <article class="slide{% if forloop.first %} is-on{% endif %}" aria-label="{{ forloop.counter }} of {{ slides|length }}">
+            {% if movie.backdrop %}
+                <img class="slide__art" src="{{ movie.backdrop.url }}" alt="">
+            {% elif movie.poster %}
+                <img class="slide__art slide__art--soft" src="{{ movie.poster.url }}" alt="">
+                <img class="slide__poster" src="{{ movie.poster.url }}" alt="Poster of {{ movie.title }}">
+            {% else %}
+                <div class="slide__art slide__art--soft">{% include 'partials/cover.html' with decor=True %}</div>
+                <div class="slide__poster">{% include 'partials/cover.html' with decor=True %}</div>
+            {% endif %}
+            <div class="slide__copy">
+                <h2 class="title" dir="auto">{{ movie.title }}</h2>
+                <p dir="auto">{{ movie.summary|truncatewords:26 }}</p>
+                <p>{% if movie.genre %}{{ movie.genre.name }}, {% endif %}{{ movie.duration_display }}</p>
+                <a class="btn" href="{% url 'customer_movie_detail' movie.pk %}">See showtimes</a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    <div class="spill" aria-hidden="true">
+        {% for movie in slides %}
+        <div class="spill__light{% if forloop.first %} is-on{% endif %}">
+            {% if movie.backdrop %}<img src="{{ movie.backdrop.url }}" alt="">{% elif movie.poster %}<img src="{{ movie.poster.url }}" alt="">{% else %}{% include 'partials/cover.html' with decor=True %}{% endif %}
+        </div>
+        {% endfor %}
+        <svg>
+            <defs>
+                <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9c4" stop-opacity=".6"/><stop offset=".45" stop-color="#ffe9c4" stop-opacity="0"/></linearGradient>
+                <linearGradient id="seatA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e1c36"/><stop offset="1" stop-color="#2a0916"/></linearGradient>
+                <linearGradient id="seatB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#431226"/><stop offset=".8" stop-color="#240813"/></linearGradient>
+                <pattern id="rowA" width="46" height="60" patternUnits="userSpaceOnUse" x="50%"><path d="M3 62 V17 Q3 4 23 4 Q43 4 43 17 V62Z" fill="url(#seatA)" stroke="url(#rim)" stroke-width="2"/></pattern>
+                <pattern id="rowB" width="66" height="84" patternUnits="userSpaceOnUse" x="50%" y="38"><path d="M3 86 V23 Q3 5 33 5 Q63 5 63 23 V86Z" fill="url(#seatB)" stroke="url(#rim)" stroke-width="2"/></pattern>
+            </defs>
+            <rect width="100%" height="60" fill="url(#rowA)"/>
+            <rect y="38" width="100%" height="84" fill="url(#rowB)"/>
+        </svg>
+    </div>
+    {% if slides|length > 1 %}
+    <div class="reel">
+        {% for movie in slides %}
+        <button class="reel__film" type="button" aria-label="Show {{ movie.title }}" aria-current="{% if forloop.first %}true{% else %}false{% endif %}">{% include 'partials/poster.html' with decor=True %}</button>
+        {% endfor %}
+        <button class="btn btn--quiet btn--small" type="button" data-toggle>Pause</button>
+    </div>
+    {% endif %}
+</section>
+{% endif %}

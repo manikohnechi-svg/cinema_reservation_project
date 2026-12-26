@@ -22,11 +22,11 @@ def is_admin(user):
 def admin_movie_list(request):
     """لیست فیلم‌ها برای ادمین + جستجو بر اساس عنوان (فقط فیلم‌های فعال)"""
     if not is_admin(request.user):
-        messages.error(request, 'شما اجازه دسترسی به این صفحه را ندارید.')
+        messages.error(request, 'Only admins can open that page.')
         return redirect('customer_home')
 
     query = request.GET.get('q', '').strip()
-    movies = Movie.objects.filter(is_active=True)
+    movies = Movie.objects.filter(is_active=True).select_related('genre')
 
     if query:
         movies = movies.filter(title__icontains=query)
@@ -42,19 +42,19 @@ def admin_movie_list(request):
 def admin_movie_create(request):
     """ایجاد فیلم جدید"""
     if not is_admin(request.user):
-        messages.error(request, 'شما اجازه دسترسی به این صفحه را ندارید.')
+        messages.error(request, 'Only admins can open that page.')
         return redirect('customer_home')
 
     if request.method == 'POST':
-        form = MovieForm(request.POST)
+        form = MovieForm(request.POST, request.FILES)
         if form.is_valid():
             form.save()
-            messages.success(request, 'فیلم با موفقیت ایجاد شد.')
+            messages.success(request, 'Film added.')
             return redirect('admin_movie_list')
     else:
         form = MovieForm()
 
-    context = {'form': form, 'page_title': 'افزودن فیلم جدید'}
+    context = {'form': form, 'page_title': 'Add a film'}
     return render(request, 'movies/admin/movie_form.html', context)
 
 
@@ -62,21 +62,21 @@ def admin_movie_create(request):
 def admin_movie_edit(request, pk):
     """ویرایش فیلم (فقط فیلم‌های فعال)"""
     if not is_admin(request.user):
-        messages.error(request, 'شما اجازه دسترسی به این صفحه را ندارید.')
+        messages.error(request, 'Only admins can open that page.')
         return redirect('customer_home')
 
     movie = get_object_or_404(Movie, pk=pk, is_active=True)
 
     if request.method == 'POST':
-        form = MovieForm(request.POST, instance=movie)
+        form = MovieForm(request.POST, request.FILES, instance=movie)
         if form.is_valid():
             form.save()
-            messages.success(request, f'فیلم «{movie.title}» با موفقیت ویرایش شد.')
+            messages.success(request, f'“{movie.title}” saved.')
             return redirect('admin_movie_list')
     else:
         form = MovieForm(instance=movie)
 
-    context = {'form': form, 'movie': movie, 'page_title': f'ویرایش فیلم: {movie.title}'}
+    context = {'form': form, 'movie': movie, 'page_title': f'Edit {movie.title}'}
     return render(request, 'movies/admin/movie_form.html', context)
 
 
@@ -84,7 +84,7 @@ def admin_movie_edit(request, pk):
 def admin_movie_delete(request, pk):
     """حذف نرم فیلم — فقط is_active=False میشه، اکران و رزرو دست نمیخوره"""
     if not is_admin(request.user):
-        messages.error(request, 'شما اجازه دسترسی به این صفحه را ندارید.')
+        messages.error(request, 'Only admins can open that page.')
         return redirect('customer_home')
 
     movie = get_object_or_404(Movie, pk=pk, is_active=True)
@@ -92,7 +92,7 @@ def admin_movie_delete(request, pk):
     if request.method == 'POST':
         movie.is_active = False
         movie.save(update_fields=['is_active'])
-        messages.success(request, f'فیلم «{movie.title}» با موفقیت حذف شد. برنامه‌های اکران و رزروهای مرتبط بدون تغییر باقی ماندند.')
+        messages.success(request, f'“{movie.title}” removed from the film list. Its screenings and bookings stay as they are.')
         return redirect('admin_movie_list')
 
     # آمار اکران‌ها و رزروهای فعال این فیلم (فقط برای نمایش اطلاعاتی)
@@ -122,7 +122,7 @@ def customer_movie_list(request):
     """لیست فیلم‌ها برای مشتری + جستجو بر اساس عنوان + فیلتر ژانر (فقط فیلم‌های فعال)"""
     query = request.GET.get('q', '').strip()
     genre_id = request.GET.get('genre', '').strip()
-    movies = Movie.objects.filter(is_active=True)
+    movies = Movie.objects.filter(is_active=True).select_related('genre')
 
     # فیلتر جستجوی متنی
     if query:
@@ -140,6 +140,8 @@ def customer_movie_list(request):
         'search_query': query,
         'genres': genres,
         'selected_genre': genre_id,
+        # اسلایدشو فقط وقتی فیلتری فعال نیست
+        'slides': [] if (query or genre_id) else Movie.for_slideshow(),
     }
     return render(request, 'movies/customer/movie_list.html', context)
 
@@ -147,7 +149,6 @@ def customer_movie_list(request):
 @login_required(login_url='start_page')
 def customer_movie_detail(request, pk):
     """جزئیات فیلم برای مشتری + نمایش برنامه‌های اکران (فقط فیلم‌های فعال)"""
-    import jdatetime
     from django.utils import timezone
 
     movie = get_object_or_404(Movie, pk=pk, is_active=True)
@@ -159,23 +160,7 @@ def customer_movie_detail(request, pk):
         date__gte=today
     ).select_related('cinema', 'showtime').order_by('date', 'showtime__time')
 
-    # تبدیل تاریخ‌ها به شمسی
-    screening_list = []
-    for s in screenings:
-        jalali_date = jdatetime.date.fromgregorian(date=s.date).strftime('%Y/%m/%d')
-        jalali_weekday = jdatetime.date.fromgregorian(date=s.date).strftime('%A')
-
-        # محاسبه ساعت شروع و پایان از پراپرتی‌ها
-        start = s.start_time  # پراپرتی: showtime.time
-        end = s.end_time      # پراپرتی: showtime.time + movie.duration
-
-        screening_list.append({
-            'screening': s,
-            'jalali_date': jalali_date,
-            'jalali_weekday': jalali_weekday,
-            'start_time': start,
-            'end_time': end,
-        })
+    screening_list = [s for s in screenings if not s.is_past]
 
     context = {
         'movie': movie,

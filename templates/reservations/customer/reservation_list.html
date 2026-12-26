@@ -1,144 +1,29 @@
 {% extends 'base.html' %}
-
-{% block title %}رزروهای من{% endblock %}
-
+{% load humanize %}
+{% block title %}My tickets{% endblock %}
 {% block content %}
-<div class="container">
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h4 class="mb-0">
-            <i class="bi bi-ticket-perforated me-2"></i> رزروهای من
-        </h4>
-        <div class="d-flex gap-2">
-            <a href="{% url 'reservation_track' %}" class="btn btn-outline-warning btn-sm">
-                <i class="bi bi-search me-1"></i> پیگیری رزرو
-            </a>
-            <a href="{% url 'customer_screening_list' %}" class="btn btn-primary btn-sm">
-                <i class="bi bi-plus-lg me-1"></i> رزرو جدید
-            </a>
+<div class="head"><h1>My tickets</h1><a class="btn" href="{% url 'customer_screening_list' %}">Book another</a></div>
+{% if reservation_list %}
+<div class="tickets">
+    {% for item in reservation_list %}{% with res=item.reservation %}
+    <div>
+        {% include 'partials/ticket.html' %}
+        <div class="under">
+            {% if res.status == 'cancelled_admin' %}<p>The cinema cancelled this. {{ res.total_price|intcomma }} Toman is back in your wallet.{% if res.cancel_reason %} Reason: {{ res.cancel_reason }}.{% endif %}</p>
+            {% elif res.status == 'cancelled' %}<p>You cancelled this. {{ res.total_price|intcomma }} Toman is back in your wallet.</p>
+            {% elif item.screening_deleted %}<p>The cinema deleted this screening.</p>
+            {% elif res.screening.is_past %}<p>Already shown</p>
+            {% else %}
+            <p>Booked on {{ res.created_at|date:"j F" }}</p>
+            <form method="post" action="{% url 'reservation_cancel' res.pk %}" data-confirm="Cancel this booking?" data-confirm-text="{{ res.total_price|intcomma }} Toman goes back to your wallet and the seats go back on sale." data-confirm-yes="Cancel booking" data-confirm-no="Keep it">
+                {% csrf_token %}<button type="submit" class="btn btn--danger btn--small">Cancel booking</button>
+            </form>
+            {% endif %}
         </div>
     </div>
-
-    {% if reservation_list %}
-        <div class="row g-3">
-            {% for item in reservation_list %}
-                {% with res=item.reservation %}
-                <div class="col-lg-6">
-                    <div class="card shadow-sm h-100
-                        {% if res.status == 'cancelled_admin' %}border-warning
-                        {% elif res.status == 'cancelled' %}border-danger
-                        {% else %}border-success{% endif %}">
-
-                        <!-- ═══ هدر کارت ═══ -->
-                        <div class="card-header d-flex justify-content-between align-items-center
-                            {% if res.status == 'cancelled_admin' %}bg-warning text-dark
-                            {% elif res.status == 'cancelled' %}bg-danger text-white
-                            {% else %}bg-success text-white{% endif %}">
-                            <span>
-                                <i class="bi bi-ticket-perforated me-1"></i>
-                                رزرو #{{ res.pk }}
-                            </span>
-                            <span class="badge
-                                {% if res.status == 'confirmed' %}bg-light text-success
-                                {% elif res.status == 'cancelled_admin' %}bg-light text-warning
-                                {% else %}bg-light text-danger{% endif %}">
-                                {{ res.get_status_display }}
-                            </span>
-                        </div>
-
-                        <!-- ═══ بدنه کارت ═══ -->
-                        <div class="card-body">
-                            <!-- کد پیگیری -->
-                            <div class="alert alert-light border text-center py-2 mb-3">
-                                <small class="text-muted">کد پیگیری:</small>
-                                <span class="fw-bold font-monospace fs-5 ms-2"
-                                      style="letter-spacing: 2px;">{{ res.tracking_code }}</span>
-                            </div>
-
-                            <!-- اطلاعات فیلم و سینما -->
-                            <div class="mb-2">
-                                <i class="bi bi-film text-primary me-1"></i>
-                                <strong>فیلم:</strong>
-                                {{ item.movie_title }}
-                                {% if item.screening_deleted %}
-                                    <span class="badge bg-secondary ms-1">حذف شده</span>
-                                {% endif %}
-                            </div>
-                            <div class="mb-2">
-                                <i class="bi bi-building text-info me-1"></i>
-                                <strong>سینما:</strong> {{ item.cinema_name }}
-                            </div>
-                            <div class="mb-2">
-                                <i class="bi bi-calendar-event text-success me-1"></i>
-                                <strong>تاریخ:</strong>
-                                <span dir="ltr">{{ item.jalali_date }}</span>
-                            </div>
-                            <div class="mb-2">
-                                <i class="bi bi-clock text-warning me-1"></i>
-                                <strong>ساعت:</strong>
-                                <span dir="ltr">{{ item.start_time|default:"—" }}</span>
-                            </div>
-                            <div class="mb-2">
-                                <i class="bi bi-people me-1"></i>
-                                <strong>تعداد:</strong> {{ res.seat_count }} صندلی
-                            </div>
-                            <div class="mb-0">
-                                <i class="bi bi-cash-stack text-success me-1"></i>
-                                <strong>مبلغ:</strong> {{ res.total_price|floatformat:0 }} تومان
-                            </div>
-                        </div>
-
-                        <!-- ═══ فوتر کارت — فقط یکی از سه حالت نمایش داده میشه ═══ -->
-
-                        {% if res.status == 'cancelled_admin' %}
-                            <!-- حالت ۱: لغو شده توسط سینما (ادمین) -->
-                            <div class="card-footer bg-warning-subtle text-dark small">
-                                <i class="bi bi-exclamation-triangle me-1"></i>
-                                <strong>لغو توسط سینما:</strong>
-                                برنامه اکران حذف شده و مبلغ {{ res.total_price|floatformat:0 }} تومان به کیف پول شما برگشت داده شده است.
-                                {% if res.cancel_reason %}
-                                    <br><small class="text-muted">دلیل: {{ res.cancel_reason }}</small>
-                                {% endif %}
-                            </div>
-
-                        {% elif res.status == 'cancelled' %}
-                            <!-- حالت ۲: لغو شده توسط خود مشتری -->
-                            <div class="card-footer bg-transparent text-muted small">
-                                <i class="bi bi-info-circle me-1"></i>
-                                این رزرو توسط شما لغو شده و مبلغ به کیف پول برگشت داده شده است.
-                                {% if res.cancel_reason %}
-                                    <br><small>دلیل: {{ res.cancel_reason }}</small>
-                                {% endif %}
-                            </div>
-
-                        {% elif res.status == 'confirmed' and not item.screening_deleted and res.screening and not res.screening.is_past %}
-                            <!-- حالت ۳: تأیید شده و اکران آینده → دکمه لغو -->
-                            <div class="card-footer bg-transparent">
-                                <form method="post" action="{% url 'reservation_cancel' res.pk %}"
-                                      onsubmit="return confirm('آیا از لغو این رزرو مطمئن هستید؟ مبلغ {{ res.total_price|floatformat:0 }} تومان به کیف پول شما برگشت داده می‌شود.');">
-                                    {% csrf_token %}
-                                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">
-                                        <i class="bi bi-x-circle me-1"></i> لغو رزرو
-                                    </button>
-                                </form>
-                            </div>
-
-                        {% endif %}
-
-                    </div>
-                </div>
-                {% endwith %}
-            {% endfor %}
-        </div>
-    {% else %}
-        <div class="text-center py-5">
-            <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
-            <p class="text-muted mt-3 fs-5">شما هنوز هیچ رزروی ثبت نکرده‌اید.</p>
-            <a href="{% url 'customer_screening_list' %}" class="btn btn-primary mt-2">
-                <i class="bi bi-calendar-event me-1"></i> مشاهده برنامه اکران
-            </a>
-        </div>
-    {% endif %}
-
+    {% endwith %}{% endfor %}
 </div>
+{% else %}
+<div class="empty"><h2>No tickets yet</h2><p>Book a seat and your ticket appears here with its tracking code.</p><a class="btn" href="{% url 'customer_screening_list' %}">See showtimes</a></div>
+{% endif %}
 {% endblock %}

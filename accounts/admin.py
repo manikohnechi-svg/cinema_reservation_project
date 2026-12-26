@@ -14,10 +14,10 @@ class UserAdmin(BaseUserAdmin):
 
     fieldsets = (#virayesh karbar pannel admin
         (None, {'fields': ('phone_number', 'password')}),
-        ('اطلاعات شخصی', {'fields': ('first_name', 'last_name', 'email')}),
-        ('نقش و دسترسی', {'fields': ('role', 'wallet_balance')}),
-        ('مجوزها', {'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
-        ('تاریخ‌ها', {'fields': ('last_login', 'date_joined')}),
+        ('Personal details', {'fields': ('first_name', 'last_name', 'email')}),
+        ('Role and wallet', {'fields': ('role', 'wallet_balance')}),
+        ('Permissions', {'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
+        ('Dates', {'fields': ('last_login', 'date_joined')}),
     )
 
     add_fieldsets = (#ezafe kardn karbar pannel admin

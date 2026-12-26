@@ -7,8 +7,8 @@ from .models import Screening
 from .forms import ScreeningForm, ScreeningSearchForm
 from cinemas.models import Cinema, ShowTime
 from wallet.models import Transaction
-import jdatetime
 from django.core.exceptions import ValidationError
+from django.utils.dateparse import parse_date
 
 
 # ========================
@@ -19,7 +19,7 @@ from django.core.exceptions import ValidationError
 def api_cinema_showtimes(request, cinema_id):
     """API: دریافت سانس‌های فعال یک سینما (برای AJAX)"""
     if not request.user.is_staff:
-        return JsonResponse({'error': 'دسترسی ندارید'}, status=403)
+        return JsonResponse({'error': 'Admins only'}, status=403)
 
     showtimes = ShowTime.objects.filter(
         cinema_id=cinema_id,
@@ -47,7 +47,7 @@ def api_cinema_showtimes(request, cinema_id):
 def api_movie_duration(request, movie_id):
     """API: دریافت مدت زمان یک فیلم (برای AJAX)"""
     if not request.user.is_staff:
-        return JsonResponse({'error': 'دسترسی ندارید'}, status=403)
+        return JsonResponse({'error': 'Admins only'}, status=403)
 
     from movies.models import Movie
     try:
@@ -57,7 +57,7 @@ def api_movie_duration(request, movie_id):
             'duration_display': movie.duration_display,
         })
     except Movie.DoesNotExist:
-        return JsonResponse({'error': 'فیلم یافت نشد'}, status=404)
+        return JsonResponse({'error': 'Film not found'}, status=404)
 
 
 # ========================
@@ -68,7 +68,7 @@ def api_movie_duration(request, movie_id):
 def admin_screening_list(request):
     """لیست برنامه‌های اکران - پنل ادمین"""
     if not request.user.is_staff:
-        messages.error(request, 'شما دسترسی به این بخش ندارید.')
+        messages.error(request, 'Only admins can open that page.')
         return redirect('customer_home')
 
     screenings = Screening.objects.select_related('movie', 'cinema', 'showtime').all()
@@ -90,24 +90,13 @@ def admin_screening_list(request):
     date_str = request.GET.get('date', '')
     if date_str:
         try:
-            parts = date_str.replace('-', '/').split('/')
-            jdate = jdatetime.date(int(parts[0]), int(parts[1]), int(parts[2]))
-            gregorian_date = jdate.togregorian()
-            screenings = screenings.filter(date=gregorian_date)
-        except (ValueError, IndexError):
-            pass
+            show_date = parse_date(date_str)
+        except ValueError:
+            show_date = None
+        if show_date:
+            screenings = screenings.filter(date=show_date)
 
     cinemas = Cinema.objects.filter(is_active=True)
-
-    # تبدیل تاریخ به شمسی برای نمایش
-    for screening in screenings:
-        try:
-            jdate = jdatetime.date.fromgregorian(date=screening.date)
-            screening.jalali_date = jdate.strftime('%Y/%m/%d')
-            screening.jalali_weekday = jdate.j_weekdays_fa[jdate.weekday()]
-        except Exception:
-            screening.jalali_date = str(screening.date)
-            screening.jalali_weekday = ''
 
     context = {
         'screenings': screenings,
@@ -123,7 +112,7 @@ def admin_screening_list(request):
 def admin_screening_create(request):
     """ایجاد برنامه اکران جدید"""
     if not request.user.is_staff:
-        messages.error(request, 'شما دسترسی به این بخش ندارید.')
+        messages.error(request, 'Only admins can open that page.')
         return redirect('customer_home')
 
     if request.method == 'POST':
@@ -131,7 +120,7 @@ def admin_screening_create(request):
         if form.is_valid():
             try:
                 form.save()
-                messages.success(request, 'برنامه اکران با موفقیت ایجاد شد.')
+                messages.success(request, 'Screening added.')
                 return redirect('admin_screening_list')
             except ValidationError as e:
                 if hasattr(e, 'message_dict'):
@@ -147,14 +136,14 @@ def admin_screening_create(request):
                 else:
                     form.add_error(None, str(e))
             except Exception as e:
-                form.add_error(None, f'خطای غیرمنتظره: {str(e)}')
+                form.add_error(None, f'The screening was not saved: {str(e)}')
     else:
         form = ScreeningForm()
 
     context = {
         'form': form,
-        'title': 'ایجاد برنامه اکران جدید',
-        'button_text': 'ایجاد برنامه اکران',
+        'title': 'Add a screening',
+        'button_text': 'Add screening',
     }
     return render(request, 'screenings/admin/screening_form.html', context)
 
@@ -163,7 +152,7 @@ def admin_screening_create(request):
 def admin_screening_edit(request, pk):
     """ویرایش برنامه اکران"""
     if not request.user.is_staff:
-        messages.error(request, 'شما دسترسی به این بخش ندارید.')
+        messages.error(request, 'Only admins can open that page.')
         return redirect('customer_home')
 
     screening = get_object_or_404(Screening, pk=pk)
@@ -173,7 +162,7 @@ def admin_screening_edit(request, pk):
         if form.is_valid():
             try:
                 form.save()
-                messages.success(request, 'برنامه اکران با موفقیت ویرایش شد.')
+                messages.success(request, 'Screening saved.')
                 return redirect('admin_screening_list')
             except ValidationError as e:
                 if hasattr(e, 'message_dict'):
@@ -189,15 +178,15 @@ def admin_screening_edit(request, pk):
                 else:
                     form.add_error(None, str(e))
             except Exception as e:
-                form.add_error(None, f'خطای غیرمنتظره: {str(e)}')
+                form.add_error(None, f'The screening was not saved: {str(e)}')
     else:
         form = ScreeningForm(instance=screening)
 
     context = {
         'form': form,
         'screening': screening,
-        'title': f'ویرایش برنامه اکران: {screening.movie.title}',
-        'button_text': 'ذخیره تغییرات',
+        'title': f'Edit screening of {screening.movie.title}',
+        'button_text': 'Save changes',
     }
     return render(request, 'screenings/admin/screening_form.html', context)
 
@@ -206,7 +195,7 @@ def admin_screening_edit(request, pk):
 def admin_screening_delete(request, pk):
     """حذف برنامه اکران + لغو خودکار رزروها و برگشت پول"""
     if not request.user.is_staff:
-        messages.error(request, 'شما دسترسی به این بخش ندارید.')
+        messages.error(request, 'Only admins can open that page.')
         return redirect('customer_home')
 
     screening = get_object_or_404(Screening, pk=pk)
@@ -228,7 +217,7 @@ def admin_screening_delete(request, pk):
 
         # لغو هر رزرو و برگشت پول
         for reservation in active_reservations:
-            if reservation.cancel_by_admin(reason=f'حذف برنامه اکران «{movie_title}» توسط سینما'):
+            if reservation.cancel_by_admin(reason=f'The cinema withdrew this screening of {movie_title}'):
                 cancelled_count += 1
                 total_refunded += reservation.total_price
 
@@ -246,11 +235,11 @@ def admin_screening_delete(request, pk):
         if cancelled_count > 0:
             messages.success(
                 request,
-                f'برنامه اکران «{movie_title}» حذف شد. '
-                f'{cancelled_count} رزرو لغو و مجموعاً {total_refunded:,} تومان به کیف پول مشتریان برگشت داده شد.'
+                f'Screening of “{movie_title}” deleted. Bookings cancelled: {cancelled_count}. '
+                f'{total_refunded:,} Toman went back to customer wallets.'
             )
         else:
-            messages.success(request, f'برنامه اکران «{movie_title}» حذف شد.')
+            messages.success(request, f'Screening of “{movie_title}” deleted.')
 
         return redirect('admin_screening_list')
 
@@ -302,27 +291,22 @@ def customer_screening_list(request):
     date_str = request.GET.get('date', '')
     if date_str:
         try:
-            parts = date_str.replace('-', '/').split('/')
-            jdate = jdatetime.date(int(parts[0]), int(parts[1]), int(parts[2]))
-            gregorian_date = jdate.togregorian()
-            screenings = screenings.filter(date=gregorian_date)
-        except (ValueError, IndexError):
-            pass
+            show_date = parse_date(date_str)
+        except ValueError:
+            show_date = None
+        if show_date:
+            screenings = screenings.filter(date=show_date)
 
     cinemas = Cinema.objects.filter(is_active=True)
 
-    # تبدیل تاریخ به شمسی
-    for screening in screenings:
-        try:
-            jdate = jdatetime.date.fromgregorian(date=screening.date)
-            screening.jalali_date = jdate.strftime('%Y/%m/%d')
-            screening.jalali_weekday = jdate.j_weekdays_fa[jdate.weekday()]
-        except Exception:
-            screening.jalali_date = str(screening.date)
-            screening.jalali_weekday = ''
+    # سانس‌های پیش رو جدا از سانس‌های گذشته
+    screenings = list(screenings)
+    upcoming = [s for s in screenings if not s.is_past]
+    past = [s for s in reversed(screenings) if s.is_past]
 
     context = {
-        'screenings': screenings,
+        'upcoming': upcoming,
+        'past': past,
         'cinemas': cinemas,
         'search': search,
         'selected_cinema': cinema_id,
@@ -339,15 +323,6 @@ def customer_screening_detail(request, pk):
         pk=pk,
         is_active=True
     )
-
-    # تبدیل تاریخ به شمسی
-    try:
-        jdate = jdatetime.date.fromgregorian(date=screening.date)
-        screening.jalali_date = jdate.strftime('%Y/%m/%d')
-        screening.jalali_weekday = jdate.j_weekdays_fa[jdate.weekday()]
-    except Exception:
-        screening.jalali_date = str(screening.date)
-        screening.jalali_weekday = ''
 
     context = {
         'screening': screening,
