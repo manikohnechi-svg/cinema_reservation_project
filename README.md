@@ -1,119 +1,109 @@
-<div dir="rtl" align="right">
+# Velvet Hall
 
-## معرفی پروژه
-سامانه رزرو بلیط سینما یک وب‌سایت تحت وب است که با هدف مدیریت فرآیند رزرو بلیط سینما و نمایش برنامه‌های اکران طراحی و پیاده‌سازی شده است. این سامانه به کاربران امکان می‌دهد تا با ایجاد حساب کاربری، کیف پول خود را شارژ کرده، فیلم‌های در حال اکران را مشاهده کنند و از برنامه‌های اکران موجود در سینماهای مختلف مطلع شوند.
+A cinema booking site built with Django. Customers pick a film, choose how many seats they want and pay from a wallet. Admins run the films, cinemas and showtimes.
 
-کاربران در این سیستم می‌توانند اطلاعات مربوط به فیلم‌ها، سینماها، ظرفیت و مشخصات هر سینما را مشاهده کرده و بررسی کنند که هر فیلم در چه برنامه‌های اکرانی و در کدام سینماها نمایش داده می‌شود. این قابلیت به کاربران کمک می‌کند تا با آگاهی کامل نسبت به انتخاب سانس و خرید بلیط اقدام نمایند.
+![The home page: a cinema screen showing six films in turn, with the light of each film falling on rows of velvet seats](docs/screenshots/slideshow.webp)
 
-علاوه بر بخش کاربری، سامانه دارای یک پنل مدیریت (ادمین) مجزا است که امکان مدیریت کامل سیستم را فراهم می‌کند. ادمین می‌تواند کاربران را مشاهده یا حذف کرده، موجودی کیف پول و تراکنش‌های مربوط به خرید بلیط هر کاربر را بررسی کند. همچنین مدیریت اطلاعات پایه شامل افزودن و ویرایش فیلم، سینما، سانس‌های سینما و ایجاد برنامه‌های اکران با تعیین قیمت بلیط و ظرفیت هر برنامه از طریق پنل مدیریت انجام می‌شود.
+The light on the seats comes from the film on the screen, so the hall changes color with every slide.
 
----
-## ساختار پروژه و الگوی معماری (MVT)
-سامانه رزرو بلیط سینما با استفاده از فریم‌ورک Django توسعه داده شده و از الگوی معماری MVT (Model-View-Template) پیروی می‌کند. هدف این معماری، جداسازی بخش‌های مختلف سیستم برای افزایش خوانایی، نگهداری‌پذیری و توسعه‌پذیری پروژه است. در این الگو، مسئولیت‌های سیستم به سه بخش اصلی تقسیم می‌شوند:
+## What it does
 
-<ul>
-  <li>
-    <b>مدل (Model):</b>
-    این بخش مسئول مدیریت داده‌ها و ارتباط با پایگاه داده است. هر مدل در واقع نماینده یک جدول در پایگاه داده PostgreSQL محسوب می‌شود. ارتباط بین جداول از طریق کلیدهای خارجی (ForeignKey) تعریف شده و ساختار داده‌ها را مشخص می‌کند. علاوه بر این، مدل‌ها می‌توانند شامل اعتبارسنجی داده‌ها و بخشی از منطق تجاری مرتبط با اطلاعات نیز باشند تا از صحت و یکپارچگی داده‌ها اطمینان حاصل شود.
-  </li>
-  <br>
-  <li>
-    <b>ویو (View):</b>
-    ویوها نقش واسط بین کاربر و سیستم را ایفا می‌کنند. آن‌ها درخواست‌های HTTP ارسال‌شده از سمت کاربر را دریافت کرده، پردازش‌های لازم مانند دریافت اطلاعات از پایگاه داده یا ذخیره داده‌های جدید را انجام می‌دهند و در نهایت نتیجه را برای نمایش آماده می‌کنند. در این پروژه از Function-Based Views استفاده شده که ساختاری ساده و قابل فهم برای مدیریت درخواست‌ها فراهم می‌کند.
-  </li>
-  <br>
-  <li>
-    <b>قالب (Template):</b>
-    این بخش مربوط به نمایش اطلاعات به کاربر است. قالب‌ها فایل‌های HTML هستند که با استفاده از زبان قالب‌نویسی Django، داده‌های دریافتی از ویوها را به‌صورت پویا در صفحات وب نمایش می‌دهند. به این ترتیب، رابط کاربری از منطق برنامه جدا می‌شود و طراحی ظاهری سیستم می‌تواند مستقل از بخش پردازشی توسعه یابد.
-  </li>
-</ul>
+**Customers**
 
-</div>.
+- Sign up and log in with a phone number
+- Browse films by title or genre and see their showtimes by date
+- Book up to 10 seats at a time and get a ticket with a tracking code
+- Cancel before the film starts and get the full price back in the wallet
+- Check any booking by its tracking code, without logging in
 
-</div>
+**Admins**
 
-<img width="419" height="635" alt="image" src="https://github.com/user-attachments/assets/7fb98e57-5be6-430c-adc2-0e16d7910a12" />
+- Add films with a poster and a slideshow image
+- Add cinemas and their daily time slots
+- Schedule screenings, with a check that stops two films from overlapping in the same cinema
+- Delete a screening or a whole cinema, and every booking in it is refunded automatically
+- See customers, bookings and wallet transactions
 
-<div dir="rtl" align="right">
+## Screens
 
-## ساختار پوشه‌ها و اپلیکیشن‌ها
-پروژه `cinema_project` از شش اپلیکیشن مستقل Django به همراه یک پوشه تنظیمات مرکزی تشکیل شده است. ساختار کلی فایل‌ها و پوشه‌ها به شرح زیر می‌باشد:
+![The films page with a genre filter, a search box and six posters](docs/screenshots/films.jpg)
 
-<ul>
-  <li>
-    <b>پوشه config (تنظیمات مرکزی):</b>
-    در این پوشه تنظیمات مرکزی پروژه از قبیل `settings` و `urls`های کلی قرار دارند. `settings` نقش تنظیمات اصلی (دیتابیس، اپ‌ها و ...) را دارد و `urls` مسیریابی مرکزی را بر عهده دارد.
-  </li>
-  <br>
-  <li>
-    <b>ساختار یکپارچه اپلیکیشن‌ها:</b>
-    در باقی پوشه‌هایی که اپلیکیشن در آن‌ها قرار دارد، ساختار یکسانی رعایت شده است که شامل استفاده از `admin`، `apps`، `forms`، `models`، `urls` و `views` می‌باشد. در برخی اپلیکیشن‌ها مانند `accounts`، فایل‌های اضافی مانند `backends` نیز ایجاد شده است.
-  </li>
-</ul>
+| Film and showtimes | Choosing seats |
+| --- | --- |
+| ![A film page with its poster, story, cast and showtimes](docs/screenshots/film.jpg) | ![Ten velvet seats, three of them selected, next to the running total](docs/screenshots/seats.jpg) |
+| **Tickets** | **Sign in** |
+| ![Two paper tickets with tracking codes, and one stamped Cancelled](docs/screenshots/tickets.jpg) | ![A stage with open red curtains around the phone number form](docs/screenshots/sign-in.jpg) |
+| **Admin dashboard** | **Scheduling a screening** |
+| ![Counts of films, cinemas, screenings, bookings and customers above the next screenings](docs/screenshots/admin-dashboard.jpg) | ![The screening form, showing when the chosen film starts and ends](docs/screenshots/admin-screening.jpg) |
 
----
+It works on phones too:
 
-## شرح وظایف اپلیکیشن‌های پروژه
+![Four phone screens: home, a film, the seat picker and the tickets](docs/screenshots/phone.jpg)
 
-پروژه از شش اپلیکیشن مجزا تشکیل شده که هر کدام مسئولیت بخش مشخصی از سیستم را بر عهده دارند:
+## Run it on your computer
 
-<ul>
-  <li>
-    <b>مدیریت کاربران (accounts):</b>
-    این اپلیکیشن مسئول مدیریت حساب‌های کاربری است. مدل <code>User</code> سفارشی با ارث‌بری از <code>AbstractUser</code> پیاده‌سازی شده و شامل فیلدهای شماره تماس، نقش کاربر (ادمین یا مشتری) و موجودی کیف پول می‌باشد. احراز هویت کاربران به جای نام کاربری، بر اساس شماره تماس انجام می‌شود که از طریق یک Backend سفارشی (<code>PhoneBackend</code>) مدیریت شده است.
-  </li>
-  <br>
-  <li>
-    <b>مدیریت فیلم‌ها (movies):</b>
-    این اپلیکیشن شامل دو بخش Genre (ژانر) و Movie (فیلم) بوده و وظیفه مدیریت اطلاعات فیلم‌ها شامل عنوان، خلاصه داستان، کارگردان، بازیگران، مدت زمان و ژانر را بر عهده دارد. فیلم‌ها از مکانیزم حذف نرم (Soft Delete) استفاده می‌کنند؛ به طوری که با غیرفعال شدن فیلد <code>is_active</code>، فیلم از لیست‌ها مخفی شده اما اطلاعات اکران‌ها و رزروهای مرتبط حفظ می‌شوند. علت این امر آن است که حذف فیلم به منزله محدود کردن رزرو مشتری‌هاست و کاربرانی که آن فیلم را رزرو کرده‌اند باید بتوانند از سانس خود استفاده کنند.
-  </li>
-  <br>
-  <li>
-    <b>مدیریت سینماها (cinemas):</b>
-    هر سینما دارای مشخصاتی نظیر نام، شهر، آدرس، ظرفیت و تصویر است. سانس‌ها به سینمای مربوطه متصل بوده و هر سانس شامل ساعت نمایش و عنوان اختیاری (مانند سانس صبح یا سانس شب) است. برنامه‌های اکران به گونه‌ای طراحی شده‌اند که از سانس‌های تکراری جلوگیری شود. در صورت غیرفعال بودن سینما، در ساخت برنامه اکران نمی‌توان از آن استفاده کرد. نکته مهم این است که اگر سینمایی هیچ سانسی نداشته باشد به طور خودکار غیرفعال می‌شود و در صورت حذف سینما، تمامی رزروهای مربوط به آن لغو شده، وجه به کیف پول مشتری باز می‌گردد و در صفحه "رزروهای من" لغو توسط ادمین به کاربر نمایش داده می‌شود.
-  </li>
-  <br>
-  <li>
-    <b>مدیریت برنامه اکران (screenings):</b>
-    این اپلیکیشن نقطه اتصال سه موجودیت فیلم، سینما و سانس است. مدل <code>Screening</code> با داشتن ForeignKey به مدل‌های Movie، Cinema و ShowTime، یک برنامه اکران مشخص با تاریخ، قیمت بلیط و ظرفیت ایجاد می‌کند. این مدل شامل منطق پیچیده‌ای برای بررسی تداخل زمانی بین اکران‌ها، محاسبه ظرفیت باقیمانده و تشخیص سانس‌های گذشته می‌باشد.
-  </li>
-  <br>
-  <li>
-    <b>مدیریت رزروها (reservations):</b>
-    این اپلیکیشن هسته اصلی سیستم رزرو بلیط است. مدل <code>Reservation</code> شامل اطلاعات رزرو، کد پیگیری یکتا، تعداد صندلی، مبلغ کل و وضعیت رزرو (تأیید شده، لغو توسط مشتری، لغو توسط ادمین) می‌باشد. برای حفظ اطلاعات حتی در صورت حذف اکران، فیلدهای اسنپ‌شات (snapshot) شامل نام فیلم، نام سینما، تاریخ و ساعت در مدل ذخیره می‌شوند. متدهای <code>cancel_reservation</code> و <code>cancel_by_admin</code> منطق بازگشت وجه و آزادسازی صندلی را مدیریت می‌کنند.
-  </li>
-  <br>
-  <li>
-    <b>کیف پول و تراکنش‌ها (wallet):</b>
-    این اپلیکیشن مسئول ثبت و نمایش تاریخچه تمامی تراکنش‌های مالی سیستم است. مدل <code>Transaction</code> چهار نوع تراکنش شامل شارژ کیف پول، خرید بلیط، بازگشت وجه توسط مشتری و بازگشت وجه توسط ادمین را پشتیبانی می‌کند. همچنین شبیه‌سازی درگاه پرداخت بانکی برای شارژ کیف پول در این اپلیکیشن پیاده‌سازی شده است.
-  </li>
-</ul>
+You need [Python](https://www.python.org) 3.10 or newer and [Git](https://git-scm.com). There is no database server to install, the site uses SQLite.
 
-</div>
+**Windows**
 
+```
+git clone https://github.com/manikohnechi-svg/cinema_reservation_project
+cd cinema_reservation_project
+py -m venv venv
+venv\Scripts\python -m pip install -r requirements.txt
+venv\Scripts\python manage.py migrate
+venv\Scripts\python manage.py load_demo
+venv\Scripts\python manage.py createsuperuser
+venv\Scripts\python manage.py runserver
+```
 
-<div dir="rtl" align="right">
+**macOS and Linux**
 
-## دیتابیس و مدل‌ها
+```
+git clone https://github.com/manikohnechi-svg/cinema_reservation_project
+cd cinema_reservation_project
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python manage.py migrate
+venv/bin/python manage.py load_demo
+venv/bin/python manage.py createsuperuser
+venv/bin/python manage.py runserver
+```
 
-در جدول پایین، نوع ارتباط موجودیت‌ها (مدل‌های دیتابیس) با یکدیگر برای درک بهتر نحوه کارکرد سیستم مشخص شده است:
-<img width="665" height="383" alt="image" src="https://github.com/user-attachments/assets/d02fe749-ab5d-4dc3-8358-edccd8623614" />
+Then open http://127.0.0.1:8000.
 
-</div>
-<div dir="rtl" align="right">
+- `load_demo` is optional. It adds six films, three cinemas and a week of screenings.
+- `createsuperuser` makes the admin account. Use an 11-digit phone number, because that is how you log in.
+- Any other 11-digit number opens a new customer account.
+- The payment page is a simulation. It charges nothing, so use a made-up card number.
 
-## قابلیت‌های اصلی پروژه
+To use PostgreSQL or set your own secret key, copy `.env.example` to `.env` and edit it. Git ignores that file.
 
-سامانه رزرو بلیط سینما دارای دو پنل مجزا برای ادمین و مشتری است که امکانات زیر را ارائه می‌دهد:
+## Built with
 
-*   **مدیریت کاربران (احراز هویت سفارشی):** سیستم ثبت‌نام و ورود بر اساس شماره تماس پیاده‌سازی شده است. کاربران (ادمین و مشتری) می‌توانند پروفایل خود را ویرایش کنند و دسترسی به صفحات مدیریتی تنها برای ادمین محدود شده است.
-*   **مدیریت فیلم‌ها (Soft Delete):** ادمین امکان افزودن، ویرایش و حذف نرم (Soft Delete) فیلم‌ها را دارد تا با حذف یک فیلم، اطلاعات رزروهای قبلی حفظ شود. مشتریان در صفحه جزئیات هر فیلم، لیست سینماهای اکران‌کننده آن را مشاهده کرده و می‌توانند مستقیماً اقدام به رزرو کنند.
-*   **مدیریت سینماها و سانس‌ها:** در صورت حذف یک سینما توسط ادمین، رزروهای فعال لغو شده و مبلغ بلیط به صورت خودکار به کیف پول مشتریان بازمی‌گردد. در صفحه جزئیات هر سینما نیز، مشتریان می‌توانند فیلم‌های در حال اکران در آن سینما را مشاهده و رزرو کنند.
-*   **مدیریت برنامه اکران (AJAX):** ادمین برنامه‌های اکران را با انتخاب سینما، فیلم، سانس و تاریخ ایجاد می‌کند. لود شدن سانس‌ها با استفاده از AJAX انجام می‌شود (ابتدا سینما انتخاب شده و سپس سانس‌های فعال آن سینما نمایش داده می‌شود) و سیستم، تداخل زمانی را بررسی می‌کند.
-*   **سیستم رزرو بلیط و پیگیری:** مشتری با انتخاب تعداد صندلی، در صورت داشتن ظرفیت اکران و موجودی کافی در کیف پول، رزرو را انجام می‌دهد. سیستم یک کد پیگیری یکتا صادر می‌کند. در هدر سایت بخش «پیگیری رزرو» تعبیه شده که کاربر با وارد کردن کد پیگیری، وضعیت بلیط خود را مشاهده می‌کند. امکان لغو بلیط با بازگشت کامل وجه نیز فراهم است.
-*   **کیف پول و تراکنش‌ها:** کاربران می‌توانند کیف پول خود را از طریق درگاه شبیه‌سازی شده شارژ کنند. هزینه بلیط به صورت خودکار از کیف کسر می‌شود. کاربران تمامی تراکنش‌های خود (شارژ، خرید، بازگشت وجه لغو بلیط) را در پنل خود می‌بینند. ادمین نیز در پنل مدیریت قادر به مشاهده موجودی کیف پول و لیست کامل تراکنش‌های تمامی مشتریان است.
+- Django 5.2 and Pillow
+- SQLite by default, PostgreSQL if you prefer it
+- Plain HTML, CSS and JavaScript, with no front-end framework and nothing loaded from other sites
 
-<br>
+## Project layout
 
-## نتیجه‌گیری
-در این پروژه، یک سامانه رزرو آنلاین بلیط سینما با استفاده از فریم‌ورک Django طراحی و پیاده‌سازی شد. هدف اصلی پروژه ارائه بستری بود که فرآیند خرید بلیط سینما را به صورت آنلاین و بدون نیاز به مراجعه حضوری ممکن سازد. میتوان در صورت شرایط موجود از درگاه های واقعی مانند ذرین پال نیز استفاده کرد . بخاطر همین قبیل تغیرات پروژه جای توسعه دارد اما سعی شد اهداف گفته شده در فایل پروژه به بهترین نحو ممکن پیاده سازی شود.
+```
+accounts/       users, phone login, customer home, admin dashboard
+movies/         films, genres, posters, the load_demo command
+cinemas/        cinemas and their time slots
+screenings/     a film, in a cinema, in a time slot, on a date
+reservations/   bookings, tickets, tracking codes, cancelling
+wallet/         balance, top-ups, transaction history
+config/         settings and main URLs
+templates/      every page, plus shared parts in templates/partials
+static/         stylesheet, script and fonts
+docs/           screenshots and architecture notes
+```
+
+[docs/architecture.md](docs/architecture.md) explains the data model, how a booking moves money, and the known limits.
+
+## Credits
+
+A student project at Sharif University of Technology.
+
+The six demo films, their crews and their posters are made up for this project. The fonts are Yesteryear, Figtree, Vazirmatn and Noto Nastaliq Urdu, under the [SIL Open Font License](static/fonts/OFL.txt).
